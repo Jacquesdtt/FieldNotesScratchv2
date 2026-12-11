@@ -2,23 +2,48 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import URL, create_engine, event
+from sqlalchemy import URL, create_engine, event, func, select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parent.parent
+SCHEMA_LOCK = int.from_bytes(b"FNschema", "big")
+WRITE_LOCK = int.from_bytes(b"FNwrites", "big")
 
 
-def open_database(path: Path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(URL.create("sqlite", database=str(path.resolve())))
-
-    @event.listens_for(engine, "connect")
-    def sqlite_settings(connection, _):
-        connection.execute("PRAGMA foreign_keys = ON")
-        connection.execute("PRAGMA busy_timeout = 5000")
+def open_database(path: Path, *, postgres_url: str | None = None):
+    if postgres_url:
+        url = make_url(postgres_url).set(drivername="postgresql+psycopg")
+        engine = create_engine(url, pool_size=2, max_overflow=3, pool_pre_ping=True)
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        engine = create_engine(URL.create("sqlite", database=str(path.resolve())))
+        event.listen(engine, "connect", sqlite_settings)
 
     config = Config()
     config.set_main_option("script_location", str(ROOT / "migrations").replace("%", "%%"))
     with engine.begin() as connection:
+        if postgres_url:
+            connection.execute(select(func.pg_advisory_xact_lock(SCHEMA_LOCK)))
         config.attributes["connection"] = connection
         command.upgrade(config, "head")
     return engine
+
+
+def sqlite_settings(connection, _):
+    connection.execute("PRAGMA foreign_keys = ON")
+    connection.execute("PRAGMA busy_timeout = 5000")
+
+
+def upsert(db, model):
+    insert = postgres_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
+    return insert(model)
+
+
+def serialize_writes(db):
+    connection = db.connection()
+    if connection.dialect.name == "postgresql":
+        connection.execute(select(func.pg_advisory_xact_lock(WRITE_LOCK)))
+    else:
+        connection.exec_driver_sql("BEGIN IMMEDIATE")

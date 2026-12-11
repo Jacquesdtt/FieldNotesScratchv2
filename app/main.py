@@ -20,12 +20,20 @@ from .web import page
 
 def create_app(database_path=None):
     path = Path(database_path or os.getenv("FIELDNOTES_DB", ROOT / "data" / "fieldnotes.sqlite3"))
+    hosted = (
+        database_path is None
+        and os.getenv("VERCEL") == "1"
+        and os.getenv("VERCEL_ENV") != "development"
+    )
 
     @asynccontextmanager
     async def lifespan(app):
-        app.state.engine = open_database(path)
+        database_url = os.getenv("DATABASE_URL") if hosted else None
+        if hosted and not database_url:
+            raise RuntimeError("The Vercel notebook requires its own Postgres database.")
+        app.state.engine = open_database(path, postgres_url=database_url)
         app.state.techniques = load_techniques()
-        app.state.calendar = GoogleCalendar()
+        app.state.calendar = GoogleCalendar(enabled=not hosted)
         app.state.to_london_date = lambda timestamp: (
             datetime.fromisoformat(timestamp).astimezone(LONDON).date()
         )
@@ -35,7 +43,15 @@ def create_app(database_path=None):
             app.state.engine.dispose()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+    app.state.hosted = hosted
+    allowed_hosts = ["localhost", "127.0.0.1"]
+    if hosted:
+        allowed_hosts.extend(
+            host
+            for name in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL")
+            if (host := os.getenv(name))
+        )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
     @app.middleware("http")
     async def browser_security(request: Request, call_next):
@@ -62,6 +78,7 @@ def create_app(database_path=None):
                 request.state.csrf,
                 httponly=True,
                 samesite="lax",
+                secure=hosted,
                 path="/",
             )
         response.headers["Content-Security-Policy"] = (

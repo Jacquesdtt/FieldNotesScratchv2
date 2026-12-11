@@ -3,12 +3,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
-from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 from starlette.datastructures import FormData
 from starlette.responses import RedirectResponse
 
 from . import forms
+from .db import serialize_writes, upsert
 from .domain import (
     INTENTIONS,
     PRACTICE_STEPS,
@@ -49,7 +49,7 @@ def save_day(db: DB, form: Form):
     day = today()
     intentions = forms.value(form, "intentions")
     db.execute(
-        insert(Day)
+        upsert(db, Day)
         .values(date=day, intentions=intentions)
         .on_conflict_do_update(
             index_elements=[Day.date], set_={"intentions": intentions, "updated_at": utc_now()}
@@ -91,7 +91,7 @@ def save_week(start: date, section: str, db: DB, form: Form):
     labels = INTENTIONS if section == "intentions" else REFLECTION
     content = {key: forms.value(form, key) for key in labels}
     db.execute(
-        insert(Week)
+        upsert(db, Week)
         .values(start=start, **{section: content})
         .on_conflict_do_update(
             index_elements=[Week.start], set_={section: content, "updated_at": utc_now()}
@@ -173,7 +173,7 @@ def workbench(request: Request, db: DB):
 
 @router.post("/workbench/example")
 def example(db: DB, form: Form):
-    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    serialize_writes(db)
     row = get_or_create_example(db)
     db.commit()
     return RedirectResponse(f"/workbench/{row.id}?notice=example", status_code=303)
@@ -217,7 +217,7 @@ def investigation_create(db: DB, form: Form):
     source_id = forms.record_id(form, "source_entry_id")
     source = None
     if source_id:
-        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        serialize_writes(db)
         source = investigation_source(db, source_id)
         if source.started_investigation_id:
             return RedirectResponse(
@@ -433,7 +433,7 @@ def entry_edit(request: Request, db: DB, identifier: int):
 
 @router.post("/entries/{identifier}/edit")
 def entry_update(db: DB, identifier: int, form: Form):
-    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    serialize_writes(db)
     row = get(db, Entry, identifier)
     fields = forms.entry_fields(db, form, row)
     if form.get("unlink_event") == "yes":

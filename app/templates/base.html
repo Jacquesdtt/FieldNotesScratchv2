@@ -39,8 +39,8 @@
         </div>
       </nav>
       <div class="sidebar-foot">
-        <span class="local-status"><i></i> Local workspace</span>
-        <a href="/calendar">Calendar settings</a>
+        <span class="local-status"><i></i> {{ 'Hosted workspace' if hosted else 'Local workspace' }}</span>
+        {% if not hosted %}<a href="/calendar">Calendar settings</a>{% endif %}
         <details class="export-links"><summary>Export records</summary>
           <a href="/export/md">Markdown</a>
           <a href="/export/json">JSON</a>

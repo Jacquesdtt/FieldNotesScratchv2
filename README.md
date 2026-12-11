@@ -49,9 +49,15 @@ Use **Export records** in Fieldnotes for readable Markdown and structured JSON. 
 
 Set `FIELDNOTES_DB` to a different path to open a separate notebook or test a backup. Paths supplied as relative are resolved from the working directory.
 
+## Hosted notebook
+
+On Vercel, Fieldnotes uses the production project's Neon Postgres database. Enable Vercel Authentication for **All Deployments** and connect a dedicated Postgres database that provides `DATABASE_URL` before deploying. Start-up applies schema migrations to the hosted database.
+
+The hosted workspace and local SQLite notebook have separate records. Exports are available in both workspaces. Google Calendar is available in the local workspace.
+
 ## Data handling
 
-Fieldnotes listens on IPv4 loopback and is designed for a single trusted user on their own computer. SQLite, browser drafts and exports are readable by someone with access to those files or the browser profile. The app has no user account system or application-level encryption. Keep employer and client material within approved systems. Opening external Toolkit references or connecting Google Calendar requires network access. Saved engineering records stay local. A note's linked calendar title is part of its saved record and appears in exports.
+When run locally, Fieldnotes listens on IPv4 loopback and saves engineering records to SQLite. Anyone with access to the database file, exports or browser profile can read the corresponding records or drafts. The hosted deployment uses Vercel Authentication to grant access to the shared hosted notebook. Keep employer and client material within approved systems. A note's linked calendar title is part of its saved record and appears in exports.
 
 ## Development
 

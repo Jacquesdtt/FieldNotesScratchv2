@@ -39,7 +39,11 @@ REFERENCES = {
 
 
 def export_data(db):
-    db.connection().exec_driver_sql("BEGIN")
+    connection = db.connection()
+    if connection.dialect.name == "postgresql":
+        connection.exec_driver_sql("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+    else:
+        connection.exec_driver_sql("BEGIN")
     data = {"schema_version": 1, "timezone": "Europe/London"}
     for name, model, _ in COLLECTIONS:
         order = model.__table__.primary_key.columns

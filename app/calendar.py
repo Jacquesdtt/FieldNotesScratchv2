@@ -25,7 +25,7 @@ class CalendarError(Exception):
 
 
 class GoogleCalendar:
-    def __init__(self):
+    def __init__(self, *, enabled=True):
         self.client_id = os.getenv("FIELDNOTES_GOOGLE_CLIENT_ID", "")
         self.secret = os.getenv("FIELDNOTES_GOOGLE_CLIENT_SECRET", "")
         self.redirect_uri = os.getenv(
@@ -33,7 +33,8 @@ class GoogleCalendar:
         )
         parsed = urlsplit(self.redirect_uri)
         self.configured = bool(
-            self.client_id
+            enabled
+            and self.client_id
             and self.secret
             and parsed.scheme == "http"
             and parsed.hostname in {"127.0.0.1", "localhost"}

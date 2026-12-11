@@ -60,7 +60,7 @@
           </form>
         {% endfor %}
       </section>
-      {{ ui.calendar_panel(today, today, calendar_connected) }}
+      {% if not hosted %}{{ ui.calendar_panel(today, today, calendar_connected) }}{% endif %}
       <section class="panel card-pad">
         <div class="section-head"><h2>This week’s intentions</h2><a href="/week">View week</a></div>
         {% if week and week.intentions.values()|select|list %}

@@ -22,7 +22,7 @@
       {% endfor %}
     </div>
     <div class="stack">
-      {{ ui.calendar_panel(start, end, calendar_connected) }}
+      {% if not hosted %}{{ ui.calendar_panel(start, end, calendar_connected) }}{% endif %}
       <section class="panel card-pad">
         <div class="section-head"><h2>Active projects</h2><a href="/projects">View projects</a></div>
         {% for project in projects %}

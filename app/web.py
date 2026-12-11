@@ -12,7 +12,6 @@ from .models import Investigation, Project
 
 templates = Jinja2Templates(directory=ROOT / "app" / "templates")
 NOTICES = {
-    "saved": "Saved to this device.",
     "example": "Example opened. Its records are marked as fictional.",
     "connected": "Google Calendar connected.",
     "disconnected": "Google Calendar disconnected.",
@@ -33,6 +32,8 @@ def database(request: Request):
 
 
 def page(request, template, *, active="", **data):
+    hosted = request.app.state.hosted
+    notice = request.query_params.get("notice")
     return templates.TemplateResponse(
         request,
         template,
@@ -40,13 +41,16 @@ def page(request, template, *, active="", **data):
             "active": active,
             "csrf": request.state.csrf,
             "today": today(),
-            "notice": NOTICES.get(request.query_params.get("notice")),
+            "notice": ("Saved to your notebook." if hosted else "Saved to this device.")
+            if notice == "saved"
+            else NOTICES.get(notice),
             "questions": QUESTIONS,
             "stages": STAGES,
             "modes": MODES,
             "kinds": KINDS,
             "project_fields": PROJECT_FIELDS,
             "calendar_connected": request.app.state.calendar.connected,
+            "hosted": hosted,
             **data,
         },
     )

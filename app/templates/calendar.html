@@ -6,7 +6,8 @@
   <section class="panel card-pad editor">
     <div class="section-head"><h2>Google Calendar</h2><span class="tag">{{ 'Connected' if calendar_connected else 'Disconnected' }}</span></div>
     {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
-    {% if not configured %}<p class="muted">Google Calendar needs an OAuth client configured locally. Follow the Calendar setup section in the project README.</p>
+    {% if hosted %}<p class="muted">The personal calendar connection is available in the local workspace.</p>
+    {% elif not configured %}<p class="muted">Google Calendar needs an OAuth client configured locally. Follow the Calendar setup section in the project README.</p>
       <p class="helper">Redirect address <code>{{ redirect_uri }}</code></p>
     {% endif %}
     {% if configured %}
@@ -29,6 +30,6 @@
         <form method="post" action="/calendar/connect">{{ ui.csrf_token(csrf) }}<button class="button primary" type="submit">Connect Google Calendar</button></form>
       {% endif %}
     {% endif %}
-    <p class="muted compact spaced">Use a personal Google account. Fieldnotes reads your calendar list after you connect and fetches events only for calendars you select. The connection and selection reset when the server stops.</p>
+    {% if not hosted %}<p class="muted compact spaced">Use a personal Google account. Fieldnotes reads your calendar list after you connect and fetches events only for calendars you select. The connection and selection reset when the server stops.</p>{% endif %}
   </section>
 {% endblock %}
