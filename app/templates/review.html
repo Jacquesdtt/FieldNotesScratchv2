@@ -2,9 +2,9 @@
 {% import "_ui.html" as ui %}
 {% block title %}Review · Fieldnotes{% endblock %}
 {% block body %}
-  {% call ui.heading('Review', 'Revisit what you learned and prepare for conversations with the original evidence.', 'Professional development') %}
+  {% call ui.heading('Review', 'Revisit what you learned and use your own evidence to choose what to practise next.', 'Professional development') %}
     <a href="/week#reflection" class="button secondary">Weekly reflection</a>
-    <a href="/review/new" class="button primary">New review</a>
+    <a href="/review/new?kind=Learning%20progress" class="button primary">New learning review</a>
   {% endcall %}
   <form class="panel card-pad form-stack" method="get" action="/review">
     <div class="filter-grid">

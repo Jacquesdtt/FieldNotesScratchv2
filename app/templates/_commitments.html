@@ -1,5 +1,6 @@
 {% if calendar_error %}<p class="muted" role="status">{{ calendar_error }} <a href="/calendar">Manage connection</a></p>
 {% elif not calendar_connected %}<p class="empty-line">Calendar disconnected.</p>
+{% elif not calendars_selected %}<p class="empty-line"><a href="/calendar">Choose personal calendars</a> to show commitments.</p>
 {% else %}
   {% for event in events %}
     <article class="entry-row">

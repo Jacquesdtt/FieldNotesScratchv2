@@ -22,9 +22,10 @@
         <div class="section-head"><h2>Project overview</h2></div>
         {% if project.start_date or project.end_date %}<p class="row-meta">{{ project.start_date or 'Start not recorded' }} · {{ project.end_date or 'No end date' }}</p>{% endif %}
         <dl class="note-list">
-          {% for key, label in [('purpose', 'Purpose'), ('constraints', 'Requirements and constraints'), ('responsibilities', 'My responsibilities'), ('architecture', 'Architecture and technologies'), ('references', 'References'), ('notebook', 'Paper notebook')] if project|attr(key) %}
+          {% for key, label in project_fields.items() if project|attr(key) %}
             <div><dt>{{ label }}</dt><dd>{{ project|attr(key) }}</dd></div>
-          {% else %}<div><dd class="empty-line">No project context recorded.</dd></div>{% endfor %}
+          {% endfor %}
+          {% if project.notebook %}<div><dt>Paper notebook</dt><dd>{{ project.notebook }}</dd></div>{% endif %}
         </dl>
       </section>
       <section class="panel card-pad">

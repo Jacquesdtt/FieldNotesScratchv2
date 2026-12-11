@@ -90,4 +90,11 @@ async def commitments(request: Request, db: DB, start: date, end: date):
     if keys:
         for entry in db.scalars(entries_query().where(Entry.event_key.in_(keys))):
             notes.setdefault(entry.event_key, []).append(entry)
-    return page(request, "_commitments.html", events=events, calendar_error=error, notes=notes)
+    return page(
+        request,
+        "_commitments.html",
+        events=events,
+        calendar_error=error,
+        calendars_selected=bool(provider.visible),
+        notes=notes,
+    )

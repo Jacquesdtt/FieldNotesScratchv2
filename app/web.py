@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from starlette.responses import RedirectResponse
 
 from .db import ROOT
-from .domain import KINDS, LONDON, MODES, QUESTIONS, STAGES, today
+from .domain import KINDS, LONDON, MODES, PROJECT_FIELDS, QUESTIONS, STAGES, today
 from .models import Investigation, Project
 
 templates = Jinja2Templates(directory=ROOT / "app" / "templates")
@@ -45,6 +45,7 @@ def page(request, template, *, active="", **data):
             "stages": STAGES,
             "modes": MODES,
             "kinds": KINDS,
+            "project_fields": PROJECT_FIELDS,
             "calendar_connected": request.app.state.calendar.connected,
             **data,
         },

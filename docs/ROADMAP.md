@@ -4,7 +4,8 @@
 | --- | --- |
 | Local logbook, planning, projects, Workbench, search and export | Implemented |
 | Curated techniques, templates and linked professional reviews | Implemented |
-| Read-only Google Calendar | Implemented with local OAuth setup and tested against mocked provider responses. Live account verification still requires configured credentials. |
-| Optional AI assistance | Deferred until practical use identifies a specific need. |
+| Personal learning workflow | Capture a question, start a linked investigation, log prediction and results, then review the evidence and plan a variation. |
+| Read-only personal Google Calendar | Optional. Starts with zero visible calendars. Verified with mocked provider responses. |
+| Additional learning features | Evaluate after using the existing workflow for personal investigations. |
 
-Use the product specification's evaluation criteria during ordinary engineering work. Check how quickly an observation can be captured, whether an investigation is easy to resume and whether the evidence helps in a real review.
+Try the workflow with independent investigations. A week later, revisit a prediction and explain why it held or failed, then test the lesson with one changed assumption. Use any repeated friction to guide the next change.

@@ -5,7 +5,7 @@ from sqlalchemy import delete, select
 from starlette.responses import JSONResponse, Response
 
 from . import forms
-from .domain import RETROSPECTIVE, REVIEW_KINDS, entries_query
+from .domain import LEARNING_PROGRESS, RETROSPECTIVE, REVIEW_FIELDS, REVIEW_KINDS, entries_query
 from .exports import export_data, export_markdown
 from .models import Entry, Investigation, Project, Review, ReviewEvidence, utc_now
 from .retrieval import search
@@ -168,7 +168,7 @@ def review_editor(request, db, row=None):
         projects=project_list(db),
         included=included,
         evidence=evidence,
-        retrospective=RETROSPECTIVE,
+        review_fields=REVIEW_FIELDS,
         content=row.content if row else {},
     )
 
@@ -181,8 +181,8 @@ def review_new(request: Request, db: DB):
 def write_review(db, form, row):
     fields = forms.review_fields(db, form)
     edit(row, fields)
-    keys = ("notes", *RETROSPECTIVE) if row.kind == "Project retrospective" else ("notes",)
-    # Keep earlier retrospective text available if the review type is changed temporarily.
+    keys = ("notes", *REVIEW_FIELDS.get(row.kind, {}))
+    # Keep earlier answers available if the review type is changed temporarily.
     row.content = {
         **(row.content or {}),
         **{key: forms.value(form, key) for key in keys if key in form},
@@ -214,14 +214,23 @@ def review_create(db: DB, form: Form):
 def review_detail(request: Request, db: DB, identifier: int):
     row = get(db, Review, identifier)
     linked = select(ReviewEvidence.entry_id).where(ReviewEvidence.review_id == identifier)
+    evidence = list(db.scalars(entries_query().where(Entry.id.in_(linked))))
+    investigation_ids = {
+        key for item in evidence if (key := item.investigation_id or item.started_investigation_id)
+    }
     return page(
         request,
         "review_detail.html",
         active="review",
         review=row,
         project=db.get(Project, row.project_id) if row.project_id else None,
-        fields={"notes": "Review notes", **RETROSPECTIVE},
-        evidence=list(db.scalars(entries_query().where(Entry.id.in_(linked)))),
+        fields={"notes": "Review notes", **RETROSPECTIVE, **LEARNING_PROGRESS},
+        evidence=evidence,
+        practice_investigation=(
+            next(iter(investigation_ids))
+            if row.kind == "Learning progress" and len(investigation_ids) == 1
+            else None
+        ),
     )
 
 

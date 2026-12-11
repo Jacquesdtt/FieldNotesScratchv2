@@ -43,7 +43,7 @@ class GoogleCalendar:
         self.pending = {}
         self.tokens = {}
         self.expires = 0.0
-        self.visible = None
+        self.visible = set()
         self.lock = asyncio.Lock()
 
     @property
@@ -95,7 +95,7 @@ class GoogleCalendar:
                 },
                 initial=True,
             )
-            self.visible = None
+            self.visible = set()
 
     async def exchange(self, fields, initial=False):
         try:
@@ -129,7 +129,7 @@ class GoogleCalendar:
             old_token = self.tokens.get("refresh_token") or self.tokens.get("access_token")
             self.tokens.clear()
             self.expires = 0
-            self.visible = None
+            self.visible = set()
             if old_token:
                 try:
                     async with httpx.AsyncClient(timeout=4) as client:
@@ -184,14 +184,10 @@ class GoogleCalendar:
         )
 
     async def events(self, start, end):
+        if not self.visible:
+            return []
         calendars = await self.calendars()
-        selected = [
-            item
-            for item in calendars
-            if (item.get("primary", False) if self.visible is None else item["id"] in self.visible)
-        ]
-        if self.visible is None and not selected:
-            selected = calendars[:1]
+        selected = [item for item in calendars if item["id"] in self.visible]
         start_at = datetime.combine(start, day_time.min, tzinfo=LONDON)
         end_at = datetime.combine(end + timedelta(days=1), day_time.min, tzinfo=LONDON)
         params = {

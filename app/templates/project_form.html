@@ -2,7 +2,7 @@
 {% import "_ui.html" as ui %}
 {% block title %}{{ 'Edit project' if project else 'New project' }} · Fieldnotes{% endblock %}
 {% block body %}
-  {{ ui.heading('Edit project' if project else 'New project') }}
+  {{ ui.heading('Edit project' if project else 'New project', 'Use personal, public or open-source material. Keep employer and client records in approved systems.') }}
   <form method="post" class="panel card-pad form-stack editor">
     {{ ui.csrf_token(csrf) }}
     {{ ui.input('name', 'Project name', project.name if project else '', required=true) }}
@@ -12,7 +12,7 @@
       {{ ui.input('start_date', 'Start date', project.start_date if project else '', 'date') }}
       {{ ui.input('end_date', 'End date', project.end_date if project else '', 'date') }}
     </div>
-    {% for key, label in [('purpose', 'Purpose and business context'), ('constraints', 'Requirements and constraints'), ('responsibilities', 'My responsibilities'), ('architecture', 'Architecture and technologies'), ('references', 'References and links')] %}
+    {% for key, label in project_fields.items() %}
       {{ ui.area(key, label, project|attr(key) if project else '') }}
     {% endfor %}
     <div class="inline-group">

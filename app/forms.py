@@ -5,7 +5,7 @@ from fastapi import HTTPException, Request
 from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .domain import KINDS, MODES, QUESTIONS, REVIEW_KINDS, STAGES, today
+from .domain import KINDS, MODES, PROJECT_FIELDS, QUESTIONS, REVIEW_KINDS, STAGES, today
 from .models import Entry, Investigation, Project
 
 
@@ -89,10 +89,7 @@ def project_fields(form):
         "status": choice(form, "status", ("Active", "Paused", "Completed", "Archived"), "Active"),
         "notebook": value(form, "notebook", 250),
         **date_range(form),
-        **{
-            key: value(form, key)
-            for key in ("purpose", "constraints", "responsibilities", "architecture", "references")
-        },
+        **{key: value(form, key) for key in PROJECT_FIELDS},
     }
 
 

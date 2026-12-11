@@ -79,8 +79,11 @@ def test_google_read_only_flow_and_failure(monkeypatch, tmp_path):
                 "/calendar/callback", params={"state": args["state"][0], "code": "mock-code"}
             ).text
         )
-        client.post("/calendar/visibility", data={"csrf": token, "calendars": "team"})
         dates = {"start": date(2026, 3, 29), "end": date(2026, 3, 29)}
+        calls_before_commitments = len(google_calls)
+        assert "Choose personal calendars" in client.get("/calendar/commitments", params=dates).text
+        assert len(google_calls) == calls_before_commitments
+        client.post("/calendar/visibility", data={"csrf": token, "calendars": "team"})
         result = client.get("/calendar/commitments", params=dates)
         assert "Pipeline review" in result.text and "13:00" in result.text
         assert "Learning day" in result.text and "All day" in result.text

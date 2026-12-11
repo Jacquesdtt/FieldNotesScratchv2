@@ -4,6 +4,11 @@
 {% block body %}
   <div class="breadcrumb"><a href="/logbook">Logbook</a>{% if investigation %}<span aria-hidden="true">/</span><a href="/workbench/{{ investigation.id }}">{{ investigation.title }}</a>{% elif project %}<span aria-hidden="true">/</span><a href="/projects/{{ project.id }}">{{ project.name }}</a>{% endif %}</div>
   {% call ui.heading(entry.kind or 'Logbook entry', '', entry.activity_date.strftime('%d %B %Y')) %}
+    {% if entry.started_investigation_id %}
+      <a class="button primary" href="/workbench/{{ entry.started_investigation_id }}">Open started investigation</a>
+    {% elif not investigation and not entry.example and not (project and project.example) %}
+      <a class="button primary" href="/workbench/new?entry_id={{ entry.id }}">Start an investigation</a>
+    {% endif %}
     <a class="button secondary" href="/entries/{{ entry.id }}/edit">Edit entry</a>
     <a class="button secondary" href="/entries/new?supersedes={{ entry.id }}">Record revised understanding</a>
   {% endcall %}
@@ -29,7 +34,11 @@
           {% if entry.notebook %}<div><dt>Paper notebook</dt><dd>{{ entry.notebook }}</dd></div>{% endif %}
           {% if entry.event_key %}<div><dt>Calendar commitment</dt><dd>{{ entry.event_title }}</dd></div>{% endif %}
         </dl>
-        {% if not entry.example and not (project and project.example) and not (investigation and investigation.example) %}<a class="margin-action" href="/review/new?entry_id={{ entry.id }}">Use in a review</a>{% endif %}
+        {% if not entry.example and not (project and project.example) and not (investigation and investigation.example) %}
+          {% if investigation and entry.kind in ('Verification', 'Reflection') %}
+            <a class="margin-action" href="/review/new?kind=Learning%20progress&amp;entry_id={{ entry.id }}">Review what I learned</a>
+          {% else %}<a class="margin-action" href="/review/new?entry_id={{ entry.id }}">Use in a review</a>{% endif %}
+        {% endif %}
       </section>
       {% if revisions %}<section class="panel card-pad">
         <div class="section-head"><h2>Edit history</h2></div>

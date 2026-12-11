@@ -62,6 +62,9 @@ class Entry(Timestamped, Base):
     investigation_id: Mapped[int | None] = mapped_column(
         ForeignKey("investigations.id"), index=True
     )
+    started_investigation_id: Mapped[int | None] = mapped_column(
+        ForeignKey("investigations.id"), unique=True, index=True
+    )
     question: Mapped[str] = mapped_column(default="")
     stage: Mapped[str] = mapped_column(default="")
     evidence: Mapped[str] = mapped_column(Text, default="")

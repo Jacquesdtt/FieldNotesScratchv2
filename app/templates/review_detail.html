@@ -3,7 +3,10 @@
 {% block title %}{{ review.title }} · Fieldnotes{% endblock %}
 {% block body %}
   <a class="back-link" href="/review">Review</a>
-  {% call ui.heading(review.title, '', review.kind) %}<a class="button secondary" href="/review/{{ review.id }}/edit">Edit review</a>{% endcall %}
+  {% call ui.heading(review.title, '', review.kind) %}
+    <a class="button secondary" href="/review/{{ review.id }}/edit">Edit review</a>
+    {% if practice_investigation %}<a class="button primary" href="/entries/new?investigation={{ practice_investigation }}&amp;practice=predict">Record a new prediction</a>{% endif %}
+  {% endcall %}
   <div class="desk-grid">
     <article class="panel card-pad prose">
       {% if review.start_date or review.end_date %}<p class="row-meta">{{ review.start_date or 'Any start date' }} · {{ review.end_date or 'Any end date' }}</p>{% endif %}

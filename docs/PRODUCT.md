@@ -15,7 +15,7 @@ The central design decision is that **Fieldnotes should be an opinionated engine
 
 # 1. Product vision
 
-Fieldnotes is a personal engineering instrument designed to help engineers think clearly, work systematically, preserve experience and develop independent engineering judgement.
+Fieldnotes is a personal engineering workbench for developing independent engineering judgement. It links questions, experiments, evidence and reflection using personal work, public sources and synthetic examples. Workplace experience can suggest a topic for independent study. Employer and client materials stay in approved environments, including internal information that remains confidential after names are removed.
 
 It combines:
 
@@ -23,8 +23,7 @@ It combines:
 - A guided reasoning workspace.
 - An engineering reference library.
 - A professional development journal.
-- A calendar-integrated planning system.
-- An optional AI engineering coach.
+- Optional planning with a personal calendar.
 
 Unlike conventional note-taking or productivity applications, Fieldnotes provides deliberate cognitive scaffolding to help inexperienced engineers develop professional working habits through practical experience.
 
@@ -55,7 +54,7 @@ Junior engineers face several interconnected challenges:
 
 Existing tools address individual parts of this problem but rarely provide an integrated environment for developing engineering judgement.
 
-Fieldnotes addresses these challenges through structured guidance, contemporaneous documentation and reflection grounded in actual engineering work.
+Fieldnotes addresses these challenges through guided personal investigations and reflection grounded in evidence from independent practice.
 
 ---
 
@@ -103,7 +102,7 @@ Maintain accurate, evidence-based records that support:
 
 ## 3.5 Deliberate working
 
-Connect weekly intentions, daily priorities, calendar commitments and engineering activities without creating another project management system.
+Connect weekly learning intentions, daily practice and personal commitments.
 
 ## 3.6 Independence
 
@@ -289,7 +288,7 @@ Preserve intellectual effort in:
 
 ## 7.3 Capture before categorisation
 
-Allow observations to be recorded immediately without requiring project selection, tags or entry classification.
+Allow questions and observations to be recorded immediately. Project selection, tags and entry classification are optional. Prompt for a question the user can explore independently. A standalone logbook entry can start an investigation that links back to the original.
 
 Additional context can be added afterwards.
 
@@ -406,7 +405,7 @@ The application should initially contain five primary navigation areas.
 | -------- | ------------------------------------------------------- |
 | Today    | Orientation, commitments and quick capture              |
 | Week     | Intentions, planning and reflection                     |
-| Projects | Project context, investigations and engineering history |
+| Projects | Personal or public projects, investigations and their history |
 | Toolkit  | Engineering frameworks, techniques and templates        |
 | Review   | Professional development and knowledge consolidation    |
 
@@ -458,10 +457,10 @@ Provide a weekly planning and reflection workspace.
 Offer optional prompts:
 
 - What matters this week?
-- What do I intend to deliver?
-- What do I intend to understand?
+- What do I want to practise?
+- What do I want to understand?
 - What questions do I want to resolve?
-- How do I want to approach my work?
+- What professional habit do I want to practise?
 - What am I looking forward to?
 
 ### Weekly overview
@@ -482,7 +481,7 @@ Offer optional prompts:
 - What did I learn?
 - What challenged me?
 - What did I understand better?
-- What feedback did I receive?
+- What general lesson can I take from feedback?
 - What did I enjoy?
 - What remains unresolved?
 - What could I approach differently?
@@ -491,20 +490,20 @@ Weekly intentions should be adjustable rather than treated as fixed performance 
 
 ## 10.3 Projects
 
-Each project should provide an evolving record of engineering experience.
+Group investigations from personal experiments, public examples or open-source work.
 
 ### Project overview
 
 Include:
 
 - Project name.
-- Purpose and business context.
-- Requirements and constraints.
+- Learning goal or project purpose.
+- Assumptions and constraints.
 - Start and end dates.
 - Status.
-- My responsibilities.
-- Architecture and technologies.
-- Relevant references.
+- My contribution or practice focus.
+- Design and tools.
+- Public references.
 
 ### Project history
 
@@ -562,7 +561,7 @@ Present the question:
 
 Suggested prompts:
 
-- What is the business purpose?
+- What question am I trying to answer?
 - What is the expected behaviour?
 - What is the actual behaviour?
 - Which components are involved?
@@ -638,6 +637,7 @@ Suggested prompts:
 - Associate entries with optional workflow stages.
 - Allow users to change guidance mode.
 - Suggest relevant engineering techniques.
+- In Guided and Structured modes, provide separate notes for a prediction, the results and the lesson. Support desk checking on paper and a later run with one assumption changed.
 - Support closing, reopening and revisiting investigations.
 - Do not require every field to be completed.
 
@@ -724,6 +724,7 @@ Provide date-range and project-based review capabilities.
 Support:
 
 - Weekly reflection.
+- Learning progress. Link a personal example to a learning goal, describe what it demonstrates under the test conditions, and record what still needs practice and what to try next.
 - Monthly professional review.
 - Mentor preparation.
 - Probation preparation.
@@ -763,13 +764,13 @@ Prioritise ordinary full-text search before introducing semantic retrieval or em
 
 ## 10.9 Calendar integration
 
-Initially provide read-only calendar integration.
+Provide optional read-only integration for personal calendars. Begin with zero calendars selected each time an account connects.
 
 Requirements:
 
 - Display daily and weekly commitments.
 - Allow selection of visible calendars.
-- Support optional links between events and investigations or notes.
+- Support optional links between personal events and notes. Explain that a linked event title is saved on the note and included in exports.
 - Request minimum necessary permissions.
 - Clearly communicate authentication or synchronisation failures.
 - Remain usable when calendar connectivity is unavailable.
@@ -1146,7 +1147,7 @@ Introduce:
 - Refined investigation timelines.
 - Improved review capabilities.
 
-Validate the usefulness of these features through actual engineering work.
+Validate the usefulness of these features by capturing and revisiting independent learning questions.
 
 ## Phase 3 — Calendar integration
 
@@ -1216,7 +1217,7 @@ Investigate whether the user increasingly:
 - Explains previous technical work clearly.
 - Approaches unfamiliar problems with greater independence.
 
-Evaluate these through real work, reviewed investigations and feedback from experienced engineers.
+Evaluate these by revisiting a personal investigation, explaining the result from the evidence and applying the lesson under a changed assumption.
 
 ## Administrative cost
 

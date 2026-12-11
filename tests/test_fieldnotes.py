@@ -2,9 +2,12 @@ from datetime import date, timedelta
 from re import findall
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import inspect
 
+from app.db import ROOT
 from app.domain import monday, today
 from app.main import create_app
 
@@ -79,6 +82,98 @@ def test_quick_capture_persists_across_app_restart(tmp_path):
     with client_for(path) as client:
         assert "A rerun changed the row count." in client.get("/").text
         assert export(client)["entries"] == [item]
+
+
+def test_learning_workflow_links_original_question_and_review_evidence(client):
+    question = "What happens if I run the same batch twice?"
+    post(client, "/entries/new", origin="today", content=question)
+    source = export(client)["entries"][0]["id"]
+    assert f"/workbench/new?entry_id={source}" in client.get(f"/entries/{source}").text
+
+    form = client.get(f"/workbench/new?entry_id={source}")
+    assert question in form.text
+    assert f'name="source_entry_id" value="{source}"' in form.text
+    fields = {"title": question, "problem": question, "source_entry_id": source}
+    investigation = created_id(post(client, "/workbench/new", **fields))
+    assert created_id(post(client, "/workbench/new", **fields)) == investigation
+    assert len(export(client)["investigations"]) == 1
+    original = export(client)["entries"][0]
+    assert original["content"] == question and original["investigation_id"] is None
+    assert original["started_investigation_id"] == investigation
+
+    workbench = client.get(f"/workbench/{investigation}").text
+    assert f'href="/entries/{source}">Original logbook entry' in workbench
+    for step, kind in (
+        ("predict", "Hypothesis"),
+        ("test", "Verification"),
+        ("reflect", "Reflection"),
+    ):
+        assert f"&amp;practice={step}" in workbench
+        entry_form = client.get(f"/entries/new?investigation={investigation}&practice={step}")
+        assert f'value="{kind}" selected' in entry_form.text
+    assert client.get("/entries/new?practice=predict").status_code == 422
+
+    prediction = created_id(
+        post(
+            client,
+            "/entries/new",
+            investigation_id=investigation,
+            kind="Hypothesis",
+            question="design",
+            content="I expect two rows after the rerun.",
+            notebook="Notebook A, p. 3",
+        )
+    )
+    evidence = created_id(
+        post(
+            client,
+            "/entries/new",
+            investigation_id=investigation,
+            kind="Verification",
+            question="verify",
+            content="One invented key produced two rows after an append and replay.",
+        )
+    )
+    assert "Notebook A, p. 3" in client.get(f"/entries/{prediction}").text
+    assert "Review what I learned" in client.get(f"/entries/{evidence}").text
+    form = client.get(f"/review/new?kind=Learning%20progress&entry_id={evidence}").text
+    assert f'name="evidence" value="{evidence}" checked' in form
+    review = created_id(
+        post(
+            client,
+            "/review/new",
+            kind="Learning progress",
+            title="Repeatable batch loads",
+            evidence=evidence,
+            demonstrates="Blind append duplicates an invented key after a replay.",
+            practice_gap="Try a keyed update.",
+            next_practice="Replay with a changed value under the same key.",
+        )
+    )
+    detail = client.get(f"/review/{review}").text
+    assert f"/entries/{evidence}" in detail and "Replay with a changed value" in detail
+    assert f"/entries/new?investigation={investigation}&amp;practice=predict" in detail
+    assert "Repeatable batch loads" in client.get("/search?q=keyed%20update&group=Reviews").text
+    assert f"[{investigation}](#investigation-{investigation})" in client.get("/export/md").text
+
+
+def test_existing_database_preserves_logbook_entries_when_adding_source_links(tmp_path):
+    path = tmp_path / "fieldnotes.sqlite3"
+    with client_for(path) as client:
+        client.get("/")
+        item = created_id(post(client, "/entries/new", content="A previously saved question."))
+        old_record = export(client)["entries"][0]
+        config = Config()
+        config.set_main_option("script_location", str(ROOT / "migrations").replace("%", "%%"))
+        with client.app.state.engine.begin() as connection:
+            config.attributes["connection"] = connection
+            command.downgrade(config, "0001")
+            assert "started_investigation_id" not in {
+                col["name"] for col in inspect(connection).get_columns("entries")
+            }
+    with client_for(path) as client:
+        assert export(client)["entries"] == [old_record]
+        assert f"/workbench/new?entry_id={item}" in client.get(f"/entries/{item}").text
 
 
 def test_associations_and_investigation_evidence(client):

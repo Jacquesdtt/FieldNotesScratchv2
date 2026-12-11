@@ -1,6 +1,6 @@
 # Fieldnotes
 
-A personal engineering workbench for capturing observations, investigating problems and reviewing what you learnt. Records live in SQLite on your computer.
+A personal engineering workbench for developing independent judgement. Use it to investigate questions with public material, invented data and your own experiments. Records live in SQLite on your computer. The core workflow runs locally without an AI service.
 
 ## Run locally
 
@@ -13,13 +13,19 @@ uv run python -m app
 
 Open [Fieldnotes](http://127.0.0.1:8767). Press **Ctrl+C** in the terminal to stop it. If the port is in use, pass `--port 8768` and use that port in your browser. The first launch creates `data/fieldnotes.sqlite3` and applies the database migrations.
 
-Start with **Quick capture**, or open the fictional pipeline investigation from **Today** or **Workbench**. Capture takes only a note. Use **Add details** to attach a project, evidence, notebook page or an investigation. Press **Ctrl+K** to search or **Ctrl+Enter** to save from a capture editor.
+## Practise a question
+
+1. Use **Quick capture** for a question you can explore independently. Open its saved entry and choose **Start an investigation**. The Workbench links back to the original entry.
+2. In Guided or Structured mode, use **Practise the question** to record a prediction, the test results and what you learnt. Use invented data or a public example. If you desk-checked on paper, add the notebook and page.
+3. From a verification or reflection entry, choose **Review what I learned**. Record what the example demonstrates, what still needs practice and what you would try with one assumption changed. The review links to the original evidence and offers **Record a new prediction** when the evidence points to one investigation.
+
+Open the fictional pipeline investigation from **Today** or **Workbench** for a worked example. Group related investigations under **Projects** when they share a personal experiment or public project. Press **Ctrl+K** to search or **Ctrl+Enter** to save from a capture editor.
 
 ## Instrument handbook
 
 Open **Toolkit** to browse the handbook or find a card through search. To extend the handbook, copy [The Debugger](app/techniques/debugger.md) into a new Markdown file in `app/techniques`. Give it the next unused handbook number and set the question in the opening comment to match a Toolkit filter. Link associated cards by their Markdown filenames. The `## Template` section is optional. Restart Fieldnotes to load changes.
 
-## Calendar setup
+## Personal calendar setup
 
 Calendar is optional. Use a Google Cloud project with the Calendar API enabled, set up an OAuth consent screen and create a **Web application** OAuth client. Add the Google account you will use as a test user if the consent screen is in testing. Register `http://127.0.0.1:8767/calendar/callback` as an authorised redirect URI. Use the same scheme, host and port when opening Fieldnotes or the callback will have a different browser session. [Google OAuth setup](https://developers.google.com/identity/protocols/oauth2/web-server)
 
@@ -31,7 +37,7 @@ $env:FIELDNOTES_GOOGLE_CLIENT_SECRET = 'your-client-secret'
 uv run python -m app
 ```
 
-Set `FIELDNOTES_GOOGLE_REDIRECT_URI` too if you change the port. In Fieldnotes, open **Calendar settings**, connect and select which calendars to show. Fieldnotes asks for read access to your calendar list and events. Today and Week fetch commitments after you connect. The connection and visible-calendar selection live in the server process and reset when it stops. Linking a commitment to a note saves its display title and a provider-derived identifier only. [Calendar API scopes](https://developers.google.com/workspace/calendar/api/auth)
+Set `FIELDNOTES_GOOGLE_REDIRECT_URI` too if you change the port. In Fieldnotes, open **Calendar settings** and connect a personal account. Fieldnotes asks for read access to your calendar list and events. Today and Week start with zero calendars selected and fetch events after you save a selection. The connection and selection live in the server process and reset when it stops. Linking a commitment to a note saves its display title and a provider-derived identifier. [Calendar API scopes](https://developers.google.com/workspace/calendar/api/auth)
 
 ## Back up and recover
 

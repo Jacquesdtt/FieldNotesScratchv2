@@ -64,12 +64,23 @@
     <div class="stack">
       <section class="panel card-pad margin-panel">
         <div class="section-head"><h2>Working context</h2></div>
+        {% if source_entry %}<p><a href="/entries/{{ source_entry.id }}">Original logbook entry</a></p>{% endif %}
         <dl class="note-list">
           {% for key, label in [('next_step', 'Next step'), ('understanding', 'Current understanding'), ('questions', 'Remaining questions'), ('references', 'References'), ('notebook', 'Paper notebook')] if record|attr(key) %}
             <div><dt>{{ label }}</dt><dd>{{ record|attr(key) }}</dd></div>
           {% else %}<div><dd class="empty-line">Add your current understanding, open questions and next step as they emerge.</dd></div>{% endfor %}
         </dl>
       </section>
+      {% if record.guidance != 'Independent' %}
+        <section class="panel card-pad">
+          <div class="section-head"><h2>Practise the question</h2></div>
+          <p class="muted compact">Start with a small public example or invented inputs. For a second run, change one assumption and predict again.</p>
+          <ol class="sequence">
+            {% for key, step in practice_steps.items() %}<li><a href="/entries/new?investigation={{ record.id }}&amp;practice={{ key }}">{{ step[0] }}</a></li>{% endfor %}
+          </ol>
+          <a href="/toolkit/desk-check?investigation={{ record.id }}">Desk-checking technique</a>
+        </section>
+      {% endif %}
       <section class="panel card-pad">
         {% if record.guidance == 'Independent' %}<details class="disclosure"><summary>Engineering references</summary>{% endif %}
         {% if record.guidance == 'Guided' %}<div class="section-head"><h2>Suggested techniques</h2><a href="/toolkit">Toolkit</a></div>

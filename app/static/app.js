@@ -105,11 +105,15 @@ for (const form of document.querySelectorAll("[data-associations]")) {
 }
 
 for (const form of document.querySelectorAll("[data-review-form]")) {
-  const fields = form.querySelector("[data-retrospective]");
+  const sections = form.querySelectorAll("[data-review-kind]");
   const filter = form.querySelector("[data-evidence-filter]");
-  form.elements.kind.addEventListener("change", () => {
-    fields.hidden = form.elements.kind.value !== "Project retrospective";
-  });
+  function showReviewFields() {
+    for (const section of sections) {
+      section.hidden = form.elements.kind.value !== section.dataset.reviewKind;
+    }
+  }
+  form.elements.kind.addEventListener("change", showReviewFields);
+  showReviewFields();
   if (filter) {
     filter.hidden = false;
     filter.querySelector("input").addEventListener("input", event => {

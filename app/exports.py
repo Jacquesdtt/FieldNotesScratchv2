@@ -1,6 +1,13 @@
 from sqlalchemy import select
 
-from .domain import INTENTIONS, REFLECTION, RETROSPECTIVE, row_data
+from .domain import (
+    INTENTIONS,
+    LEARNING_PROGRESS,
+    PROJECT_FIELDS,
+    REFLECTION,
+    RETROSPECTIVE,
+    row_data,
+)
 from .models import Day, Entry, EntryRevision, Investigation, Project, Review, ReviewEvidence, Week
 
 COLLECTIONS = (
@@ -13,10 +20,18 @@ COLLECTIONS = (
     ("reviews", Review, ("title", "Review")),
     ("review_evidence", ReviewEvidence, ("", "Review evidence")),
 )
-LABELS = {**INTENTIONS, **REFLECTION, **RETROSPECTIVE, "notes": "Review notes"}
+LABELS = {
+    **INTENTIONS,
+    **REFLECTION,
+    **PROJECT_FIELDS,
+    **RETROSPECTIVE,
+    **LEARNING_PROGRESS,
+    "notes": "Review notes",
+}
 REFERENCES = {
     "project_id": "project",
     "investigation_id": "investigation",
+    "started_investigation_id": "investigation",
     "supersedes_id": "entry",
     "entry_id": "entry",
     "review_id": "review",

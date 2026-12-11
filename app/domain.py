@@ -24,6 +24,7 @@ KINDS = (
 )
 REVIEW_KINDS = (
     "Monthly review",
+    "Learning progress",
     "Mentor preparation",
     "Probation preparation",
     "Project retrospective",
@@ -33,10 +34,10 @@ REVIEW_KINDS = (
 )
 INTENTIONS = {
     "focus": "What matters this week?",
-    "deliver": "What do I intend to deliver?",
-    "understand": "What do I intend to understand?",
+    "deliver": "What do I want to practise?",
+    "understand": "What do I want to understand?",
     "resolve": "What questions do I want to resolve?",
-    "approach": "How do I want to approach my work?",
+    "approach": "What professional habit do I want to practise?",
     "anticipate": "What am I looking forward to?",
 }
 REFLECTION = {
@@ -44,10 +45,17 @@ REFLECTION = {
     "learn": "What did I learn?",
     "challenge": "What challenged me?",
     "understand": "What did I understand better?",
-    "feedback": "What feedback did I receive?",
+    "feedback": "What general lesson can I take from feedback?",
     "enjoy": "What did I enjoy?",
     "unresolved": "What remains unresolved?",
     "change": "What could I approach differently?",
+}
+PROJECT_FIELDS = {
+    "purpose": "Learning goal or project purpose",
+    "constraints": "Assumptions and constraints",
+    "responsibilities": "My contribution or practice focus",
+    "architecture": "Design and tools",
+    "references": "Public references",
 }
 RETROSPECTIVE = {
     "problem": "Initial problem",
@@ -60,12 +68,41 @@ RETROSPECTIVE = {
     "lessons": "Lessons",
     "limitations": "Remaining limitations",
 }
+LEARNING_PROGRESS = {
+    "demonstrates": "What does the linked example demonstrate?",
+    "practice_gap": "What still needs practice?",
+    "next_practice": "What would I try again with one assumption changed?",
+}
+REVIEW_FIELDS = {
+    "Project retrospective": RETROSPECTIVE,
+    "Learning progress": LEARNING_PROGRESS,
+}
+PRACTICE_STEPS = {
+    "predict": (
+        "Record a prediction",
+        "Hypothesis",
+        "design",
+        "Before running the test, write what you expect and why. Use the paper notebook field if you desk-checked it by hand.",
+    ),
+    "test": (
+        "Record the results",
+        "Verification",
+        "verify",
+        "Describe the invented inputs or public example you tested, what happened and how it compared with your prediction.",
+    ),
+    "reflect": (
+        "Record the lesson",
+        "Reflection",
+        "learn",
+        "What changed your mind? What does the result support, and what would you try next?",
+    ),
+}
 QUESTIONS = {
     "understand": (
         "Understand",
         "What is happening, and why?",
         (
-            "What is the business purpose?",
+            "What question am I trying to answer?",
             "What did I expect, and what happened?",
             "Which parts of the system are involved?",
             "What do I know from direct observation?",

@@ -13,8 +13,9 @@
         <form method="post" action="/entries/new" data-draft="capture-today">
           {{ ui.csrf_token(csrf) }}
           <input type="hidden" name="origin" value="today">
-          <label class="sr" for="quick-note">What did you notice?</label>
-          <textarea id="quick-note" class="dotted" name="content" rows="4" maxlength="16000" placeholder="What did you notice?" required></textarea>
+          <label class="sr" for="quick-note">What question or idea do you want to explore?</label>
+          <p class="helper" id="capture-boundary">Capture a question you can explore independently. Keep employer and client details in approved systems.</p>
+          <textarea id="quick-note" class="dotted" name="content" rows="4" maxlength="16000" placeholder="What happens if I rerun the same batch?" aria-describedby="capture-boundary" required></textarea>
           <div class="capture-actions">
             <div class="inline-group"><button type="submit" class="button primary">Save to logbook</button><a href="/entries/new?draft=quick">Add details</a></div>
             <span class="draft-status" aria-live="polite"></span>
@@ -31,7 +32,7 @@
         <div class="section-head"><h2>Daily intentions</h2></div>
         <form class="form-stack compact" method="post" action="/day">
           {{ ui.csrf_token(csrf) }}
-          {{ ui.area('intentions', 'What deserves your attention today?', daily.intentions if daily else '', 2) }}
+          {{ ui.area('intentions', 'What do you want to understand or practise today?', daily.intentions if daily else '', 2) }}
           <div><button class="button secondary" type="submit">Save intentions</button></div>
         </form>
       </section>
@@ -40,7 +41,7 @@
       <section class="workbench-card">
         <div class="instrument-diagram" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
         <h2>Workbench</h2>
-        <p>Investigate a problem, test your assumptions and keep the evidence together.</p>
+        <p>Test a prediction using invented data or a public example, then record what you learned.</p>
         <a class="button secondary" href="/workbench">Open Workbench</a>
       </section>
       <section class="panel card-pad">

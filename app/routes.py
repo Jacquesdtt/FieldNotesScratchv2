@@ -9,7 +9,16 @@ from starlette.datastructures import FormData
 from starlette.responses import RedirectResponse
 
 from . import forms
-from .domain import INTENTIONS, QUESTIONS, REFLECTION, entries_query, monday, row_data, today
+from .domain import (
+    INTENTIONS,
+    PRACTICE_STEPS,
+    QUESTIONS,
+    REFLECTION,
+    entries_query,
+    monday,
+    row_data,
+    today,
+)
 from .example import get_or_create_example
 from .models import Day, Entry, EntryRevision, Investigation, Project, Review, Week, utc_now
 from .web import bounded_day, database, edit, get, investigation_list, page, project_list, saved
@@ -170,8 +179,25 @@ def example(db: DB, form: Form):
     return RedirectResponse(f"/workbench/{row.id}?notice=example", status_code=303)
 
 
+def investigation_source(db, identifier):
+    entry = get(db, Entry, identifier)
+    if entry.started_investigation_id:
+        return entry
+    project = db.get(Project, entry.project_id) if entry.project_id else None
+    if entry.investigation_id or entry.example or (project and project.example):
+        forms.invalid("Start an investigation from a standalone personal logbook entry.")
+    return entry
+
+
 @router.get("/workbench/new")
-def investigation_new(request: Request, db: DB, project: int | None = None):
+def investigation_new(
+    request: Request, db: DB, project: int | None = None, entry_id: int | None = None
+):
+    source = investigation_source(db, entry_id) if entry_id is not None else None
+    if source and source.started_investigation_id:
+        return RedirectResponse(f"/workbench/{source.started_investigation_id}", status_code=303)
+    if source and project is None:
+        project = source.project_id
     if project:
         get(db, Project, project)
     return page(
@@ -181,13 +207,27 @@ def investigation_new(request: Request, db: DB, project: int | None = None):
         record=None,
         projects=project_list(db),
         chosen_project=project,
+        source_entry=source,
+        suggested_title=" ".join(source.content.split())[:140] if source else "",
     )
 
 
 @router.post("/workbench/new")
 def investigation_create(db: DB, form: Form):
+    source_id = forms.record_id(form, "source_entry_id")
+    source = None
+    if source_id:
+        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        source = investigation_source(db, source_id)
+        if source.started_investigation_id:
+            return RedirectResponse(
+                f"/workbench/{source.started_investigation_id}", status_code=303
+            )
     row = Investigation(**forms.investigation_fields(db, form))
     db.add(row)
+    if source:
+        db.flush()
+        source.started_investigation_id = row.id
     db.commit()
     return saved(f"/workbench/{row.id}")
 
@@ -206,6 +246,8 @@ def investigation_detail(request: Request, db: DB, identifier: int, question: st
         selected=question,
         prompt=QUESTIONS[question],
         suggestions=[item for item in toolkit if item.question == QUESTIONS[question][0]],
+        practice_steps=PRACTICE_STEPS,
+        source_entry=db.scalar(select(Entry).where(Entry.started_investigation_id == identifier)),
         entries=list(db.scalars(entries_query(investigation=identifier))),
         project=db.get(Project, row.project_id) if row.project_id else None,
     )
@@ -272,7 +314,12 @@ def entry_new(
     event: str = "",
     title: str = "",
     draft: str = "",
+    practice: str = "",
 ):
+    practice = forms.choice({"practice": practice}, "practice", PRACTICE_STEPS)
+    step = PRACTICE_STEPS.get(practice)
+    if step and (not investigation or supersedes):
+        forms.invalid("Choose an investigation before recording a practice note.")
     previous = get(db, Entry, supersedes) if supersedes else None
     if previous:
         investigation, project, question = (
@@ -289,7 +336,9 @@ def entry_new(
     if project:
         get(db, Project, project)
     source = request.app.state.techniques.get(technique)
-    if draft == "quick":
+    if step:
+        draft_key = f"practice-{investigation}-{practice}"
+    elif draft == "quick":
         draft_key = "capture-today"
     else:
         context_key = (investigation, project, supersedes, source.slug if source else None, event)
@@ -297,10 +346,12 @@ def entry_new(
     defaults = {
         "activity_date": today(),
         "content": source.template if source else "",
-        "kind": "Hypothesis" if previous and previous.kind == "Hypothesis" else "",
+        "kind": step[1]
+        if step
+        else ("Hypothesis" if previous and previous.kind == "Hypothesis" else ""),
         "investigation_id": investigation,
         "project_id": project,
-        "question": question,
+        "question": step[2] if step else question,
         "supersedes_id": supersedes,
         "event_key": event,
         "event_title": title,
@@ -316,6 +367,7 @@ def entry_new(
         source=source,
         previous=previous,
         draft_key=draft_key,
+        practice_step=step,
     )
 
 

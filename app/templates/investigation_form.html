@@ -2,17 +2,19 @@
 {% import "_ui.html" as ui %}
 {% block title %}{{ 'Edit investigation' if record else 'New investigation' }} · Fieldnotes{% endblock %}
 {% block body %}
-  <a class="back-link" href="{{ '/workbench/' ~ record.id if record else '/workbench' }}">Workbench</a>
-  {{ ui.heading('Edit investigation' if record else 'New investigation') }}
+  {% set return_to = '/workbench/' ~ record.id if record else ('/entries/' ~ source_entry.id if source_entry else '/workbench') %}
+  <a class="back-link" href="{{ return_to }}">{{ 'Original entry' if source_entry else 'Workbench' }}</a>
+  {{ ui.heading('Edit investigation' if record else 'New investigation', 'Start with a question you can explore using personal, public or synthetic material.') }}
   <form method="post" class="panel card-pad form-stack editor">
     {{ ui.csrf_token(csrf) }}
-    {{ ui.input('title', 'Title', record.title if record else '', required=true) }}
-    {{ ui.area('problem', 'Problem statement', record.problem if record else '', 4, 'What is happening, and why does it matter?') }}
+    {% if source_entry %}<input type="hidden" name="source_entry_id" value="{{ source_entry.id }}">{% endif %}
+    {{ ui.input('title', 'Title', record.title if record else suggested_title, required=true) }}
+    {{ ui.area('problem', 'Question or problem statement', record.problem if record else (source_entry.content if source_entry else ''), 4, 'What do you want to find out?') }}
     <div class="field-grid">
       {{ ui.projects_select(projects, chosen_project) }}
       {{ ui.options('guidance', 'Guidance', modes, record.guidance if record else 'Guided') }}
       {{ ui.options('status', 'Status', ('Open', 'Paused', 'Closed'), record.status if record else 'Open') }}
-      {{ ui.input('notebook', 'Paper notebook and page', record.notebook if record else '', max=250) }}
+      {{ ui.input('notebook', 'Paper notebook and page', record.notebook if record else (source_entry.notebook if source_entry else ''), max=250) }}
     </div>
     <details class="disclosure"{% if record %} open{% endif %}>
       <summary>Working context and references</summary>
@@ -22,6 +24,6 @@
         {% endfor %}
       </div>
     </details>
-    <div class="inline-group"><button class="button primary" type="submit">Save investigation</button><a href="{{ '/workbench/' ~ record.id if record else '/workbench' }}">Cancel</a></div>
+    <div class="inline-group"><button class="button primary" type="submit">Save investigation</button><a href="{{ return_to }}">Cancel</a></div>
   </form>
 {% endblock %}

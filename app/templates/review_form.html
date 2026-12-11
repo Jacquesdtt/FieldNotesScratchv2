@@ -3,7 +3,7 @@
 {% block title %}{{ 'Edit review' if record else 'New review' }} · Fieldnotes{% endblock %}
 {% block body %}
   <a class="back-link" href="/review">Review</a>
-  {{ ui.heading('Edit review' if record else 'New review', 'Link your claims and reflections to the notes that support them.') }}
+  {{ ui.heading('Edit review' if record else ('New learning review' if values.kind == 'Learning progress' else 'New review'), 'Use a personal example you can explain. Keep employer and client details in approved systems.') }}
   <form method="post" action="{{ '/review/' ~ record.id ~ '/edit' if record else '/review/new' }}" class="panel card-pad form-stack editor" data-review-form>
     {{ ui.csrf_token(csrf) }}
     {{ ui.input('title', 'Title', values.title, required=true) }}
@@ -14,9 +14,12 @@
       {{ ui.input('end_date', 'To', values.end_date, 'date') }}
     </div>
     {{ ui.area('notes', 'Review notes', content.get('notes'), 6) }}
-    <div class="form-stack" data-retrospective{% if values.kind != 'Project retrospective' %} hidden{% endif %}>
-      {% for key, label in retrospective.items() %}{{ ui.area(key, label, content.get(key), 2) }}{% endfor %}
-    </div>
+    {% for kind, fields in review_fields.items() %}
+      <div class="form-stack" data-review-kind="{{ kind }}"{% if values.kind != kind %} hidden{% endif %}>
+        {% if kind == 'Learning progress' %}<p class="helper">Use the title for your learning goal and link one example you can explain.</p>{% endif %}
+        {% for key, label in fields.items() %}{{ ui.area(key, label, content.get(key), 2) }}{% endfor %}
+      </div>
+    {% endfor %}
     <fieldset class="evidence-choices">
       <legend>Link original records</legend>
       {% if evidence %}
@@ -25,7 +28,7 @@
           {% for item in evidence %}<label class="check" data-evidence><input type="checkbox" name="evidence" value="{{ item.id }}"{% if item.id in included %} checked{% endif %}> <span><strong>{{ item.kind or 'Entry' }} · {{ item.activity_date.strftime('%d %b %Y') }}</strong><br>{{ item.content|truncate(160) }} <a href="/entries/{{ item.id }}" target="_blank" rel="noopener">View source</a></span></label>{% endfor %}
         </div>
       {% else %}<p class="empty-line">No eligible source records in this selection.</p>{% endif %}
-      <p class="helper">Includes up to 80 recent records in the selected date range and project. To start with an older source, open the logbook entry and choose “Use in a review”.</p>
+      <p class="helper">Includes up to 80 recent records in the selected date range and project. To start with an older source, open the logbook entry and follow its review link.</p>
     </fieldset>
     <div class="inline-group"><button type="submit" class="button primary">Save review</button><a href="{{ '/review/' ~ record.id if record else '/review' }}">Cancel</a></div>
   </form>
