@@ -21,6 +21,17 @@ Open [Fieldnotes](http://127.0.0.1:8767). Press **Ctrl+C** in the terminal to st
 
 Open the fictional pipeline investigation from **Today** or **Workbench** for a worked example. Group related investigations under **Projects** when they share a personal experiment or public project. Press **Ctrl+K** to search or **Ctrl+Enter** to save from a capture editor.
 
+## Assess an opportunity
+
+Choose **Assess an opportunity** in Toolkit or Workbench. The four tools also appear in search.
+
+- **Assessment** covers the problem, the cost of doing nothing, measurable value, the simplest solution, costs, alternatives and verification.
+- **Decision framework** helps you decide whether to eliminate, simplify or automate a task. Record the constraint and the smallest experiment that would justify further work.
+- **Value–effort matrix** compares ideas using high or low business value and implementation effort. Select an idea to reclassify it. Only added ideas appear in saved entries.
+- **ROI calculator** estimates recovered capacity over 48 working weeks. Net annual hours deduct 12 months of maintenance. First-year net value deducts development hours as well, then multiplies by the hourly rate. Payback in months equals 12 times development hours divided by positive net annual hours. These estimates assume that all saved time can be reused.
+
+Each tool keeps one working draft in this browser. **Save to Logbook** creates a separate Decision entry that you can edit, export or use to start an investigation. **Copy text** copies the current result. Clearing a tool leaves saved entries intact. JavaScript is required for the interactive tools.
+
 ## Instrument handbook
 
 Open **Toolkit** to browse the handbook or find a card through search. To extend the handbook, copy [The Debugger](app/techniques/debugger.md) into a new Markdown file in `app/techniques`. Give it the next unused handbook number and set the question in the opening comment to match a Toolkit filter. Link associated cards by their Markdown filenames. The `## Template` section is optional. Restart Fieldnotes to load changes.
@@ -66,6 +77,8 @@ uv run pytest
 uv run ruff check app tests migrations
 uv run ruff format --check app tests migrations
 ```
+
+To run the calculator tests with Node.js 22.7 or later, use `node --test tests/roi.test.mjs`. The application itself runs without Node.js.
 
 - [Product specification](docs/PRODUCT.md)
 - [Architecture](docs/ARCHITECTURE.md)

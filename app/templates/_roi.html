@@ -1,0 +1,25 @@
+<div class="field-grid">
+  {% for key, label, default in [
+    ('minutes', 'Minutes saved per execution', 5),
+    ('runs', 'Executions per week per person', 5),
+    ('users', 'Number of users', 1),
+    ('rate', 'Value of time (£/hour)', 40),
+    ('build', 'Development hours', 8),
+    ('monthly', 'Monthly maintenance hours', 1)
+  ] %}
+    <label class="field"><span>{{ label }}</span>
+      <input type="number" required name="{{ key }}" value="{{ default }}"
+             min="{{ 1 if key == 'users' else 0 }}" step="{{ 1 if key == 'users' else 'any' }}">
+    </label>
+  {% endfor %}
+</div>
+<dl class="field-grid roi-results" aria-live="polite" aria-atomic="true">
+  {% for key, label in [
+    ('gross', 'Gross annual time saved'), ('net', 'Net annual time saved'),
+    ('value', 'First-year net value'), ('payback', 'Payback period')
+  ] %}
+    <div><dt>{{ label }}</dt><dd data-result="{{ key }}">—</dd></div>
+  {% endfor %}
+</dl>
+<p class="helper" id="roi-error" role="status"></p>
+<p class="helper" id="assumptions">Assumes 48 working weeks, full recovery of saved time and one hourly rate. Net annual hours deduct maintenance. First-year value also deducts development. Payback measures the time to recover development hours. Excludes infrastructure and failure costs. Recovered time may have no cash impact.</p>

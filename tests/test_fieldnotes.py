@@ -430,3 +430,30 @@ def test_toolkit_template_prefills_an_entry(client):
     assert "Acceptance criterion:" in response.text
     assert "Template from" in response.text
     assert "Verification plan" in client.get("/toolkit?question=Verify").text
+
+
+@pytest.mark.parametrize(
+    ("tool", "query", "prompt"),
+    [
+        ("assessment", "opportunity assessment", "What happens if I do nothing?"),
+        ("decision", "automation decision", "Identify the constraint"),
+        ("matrix", "value effort matrix", "Strategic projects"),
+        ("roi", "automation roi", "Monthly maintenance hours"),
+    ],
+)
+def test_opportunity_tools(client, tool, query, prompt):
+    path = f"/toolkit/opportunities/{tool}"
+    assert path in client.get("/search", params={"q": query, "group": "Toolkit"}).text
+    response = client.get(path)
+    assert response.is_success
+    assert prompt in response.text
+    assert 'aria-current="page"' in response.text
+    assert 'action="/entries/new"' in response.text
+    assert client.cookies["fieldnotes_csrf"] in response.text
+
+
+def test_opportunity_navigation(client):
+    for path in ("/workbench", "/toolkit"):
+        assert "/toolkit/opportunities/assessment" in client.get(path).text
+    assert client.get("/toolkit/opportunities/unknown").status_code == 404
+    assert client.get("/toolkit/verification").is_success

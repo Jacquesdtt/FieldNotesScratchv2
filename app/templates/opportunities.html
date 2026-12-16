@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ tools[tool].title }} · Fieldnotes{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="/static/opportunities.css">
+  <script type="module" src="/static/opportunities.js"></script>
+{% endblock %}
+{% block body %}
+  <div class="opportunities" data-tool="{{ tool }}">
+    <div class="breadcrumb"><a href="/toolkit">Toolkit</a> / Engineering opportunities</div>
+    <nav class="tabs toolkit-tabs" aria-label="Opportunity tools">
+      {% for key, item in tools.items() %}
+        <a href="/toolkit/opportunities/{{ key }}"{% if key == tool %} aria-current="page"{% endif %}>{{ item.label }}</a>
+      {% endfor %}
+    </nav>
+    <noscript>Enable JavaScript to work with drafts, calculate results and save entries.</noscript>
+    <section class="panel card-pad form-stack">
+      <header>
+        <h1>{{ tools[tool].title }}</h1>
+        <p class="lede">{{ tools[tool].summary }}</p>
+      </header>
+
+      {% if tool == 'matrix' %}
+        {% include "_matrix.html" %}
+      {% else %}
+        <div class="form-stack" id="worksheet">
+          {{ ui.input('opportunity', 'Opportunity (optional)') }}
+          {% if tool == 'roi' %}
+            {% include "_roi.html" %}
+          {% elif tool == 'assessment' %}
+            {% for prompt in [
+              'What problem am I solving, and for whom?',
+              'What happens if I do nothing?',
+              'What measurable value would solving it create?',
+              'What is the simplest viable solution?',
+              'What will it cost to build and maintain?',
+              'Is this the best use of my time compared with alternatives?',
+              'How will I verify that the expected value was realised?'
+            ] %}
+              {{ ui.area('answer' ~ loop.index, loop.index ~ '. ' ~ prompt, rows=2, placeholder='Your assessment…') }}
+            {% endfor %}
+          {% else %}
+            <ol class="decision-path">
+              {% for step, prompt in [
+                ('Eliminate', 'Does this task need to exist at all?'),
+                ('Simplify', 'Can the process be redesigned to require less work?'),
+                ('Quantify', 'What is the current cost, risk or lost opportunity?'),
+                ('Identify the constraint', 'Will improving this step increase overall business performance?'),
+                ('Evaluate', 'Is automation better than the available alternatives?'),
+                ('Experiment', 'What is the cheapest way to demonstrate value?'),
+                ('Industrialise', 'If the experiment works, how will you make it reliable, reusable and scalable?')
+              ] %}
+                <li>
+                  <label class="field">
+                    <span><strong>{{ step }}</strong> {{ prompt }}</span>
+                    <textarea name="step{{ loop.index }}" rows="2" maxlength="16000" placeholder="Your reasoning…"></textarea>
+                  </label>
+                </li>
+              {% endfor %}
+            </ol>
+            {{ ui.area('decision', 'Decision and next step', rows=2, placeholder='What will you do, and what evidence would change your mind?') }}
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <footer class="form-stack" id="tool-actions" hidden>
+        <form action="/entries/new" method="post" class="inline-group" id="save-tool">
+          {{ ui.csrf_token(csrf) }}
+          <input type="hidden" name="kind" value="Decision">
+          <input type="hidden" name="stage" value="Understand">
+          <input type="hidden" name="content">
+          <button class="button primary" type="submit">Save to Logbook</button>
+          <button class="button secondary" type="button" id="copy-tool">Copy text</button>
+          <button class="text-button" type="button" id="clear-tool">{{ 'Reset calculator' if tool == 'roi' else 'Clear matrix' if tool == 'matrix' else 'Clear draft' }}</button>
+        </form>
+        <p class="helper">Saving creates a new entry and keeps this draft in your browser. Keep employer and client details in approved systems.</p>
+        <p class="helper" role="status" id="tool-status"></p>
+      </footer>
+    </section>
+  </div>
+{% endblock %}

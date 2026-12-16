@@ -1,0 +1,24 @@
+<form method="dialog" id="matrix-editor" class="matrix-controls">
+  {{ ui.input('idea', 'Opportunity', required=true) }}
+  {{ ui.options('value', 'Business value', ['High', 'Low']) }}
+  {{ ui.options('effort', 'Effort', ['Low', 'High']) }}
+  <button class="button secondary" type="submit">Add idea</button>
+  <button class="text-button" type="button" id="cancel-edit" hidden>Cancel edit</button>
+</form>
+<p class="helper">Select an idea to edit or move it. Italic examples are excluded from your notes.</p>
+<div class="matrix">
+  <div class="matrix-axis vertical">Low <strong>Business value</strong> High</div>
+  {% for value, effort, label, example in [
+    ('High', 'Low', 'Quick wins', 'Automated data reconciliation'),
+    ('High', 'High', 'Strategic projects', 'Reusable migration platform'),
+    ('Low', 'Low', 'Optional', 'Formatting personal notes'),
+    ('Low', 'High', 'Avoid', 'Complex personal admin agent')
+  ] %}
+    <section data-value="{{ value }}" data-effort="{{ effort }}">
+      <h2>{{ label }}<span class="sr"> · {{ value }} value, {{ effort|lower }} effort</span></h2>
+      <ul></ul>
+      <i class="helper">e.g. {{ example }}</i>
+    </section>
+  {% endfor %}
+  <div class="matrix-axis horizontal">Low <strong>Implementation effort</strong> High</div>
+</div>
