@@ -54,12 +54,12 @@ button:disabled { opacity: .65; cursor: wait; }
 }
 .sidebar :focus-visible { outline-color: var(--sidebar-text); }
 .brand {
-  display: flex; align-items: center; gap: .68rem; margin: .08rem 0 1.42rem; padding: 0 .18rem 1.42rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .68rem; margin: .08rem 0 1.42rem; padding: 0 .18rem 1.42rem;
   border-bottom: 1px solid var(--sidebar-line); text-decoration: none; color: var(--sidebar-text);
 }
 .brand:hover { color: #fff; }
-.brand > span:last-child { font: 1.87rem/.95 var(--serif); letter-spacing: -.065em; white-space: nowrap; }
-.brand-caption { font: .62rem/1.35 var(--mono); display: block; color: var(--sidebar-muted); letter-spacing: .022em; margin-top: .38rem; }
+.brand > span:last-child { font: 1.87rem/.95 var(--serif); letter-spacing: -.065em; flex: 1 1 min-content; }
+.brand-caption { font: .62rem/1.35 var(--mono); text-wrap: balance; display: block; color: var(--sidebar-muted); letter-spacing: .022em; margin-top: .38rem; }
 .brand-mark {
   position: relative; display: grid; place-items: center; width: 36px; height: 36px;
   border: 1px solid #8fa899; color: var(--sidebar-text); flex: 0 0 36px;

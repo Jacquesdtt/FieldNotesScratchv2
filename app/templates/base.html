@@ -57,7 +57,15 @@
           <kbd aria-hidden="true">Ctrl K</kbd>
         </form>
         <button class="button quiet theme-toggle" type="button" data-theme-toggle hidden>
-          <span class="theme-icon" aria-hidden="true"></span><span data-theme-label></span>
+          <svg class="theme-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <g class="sun">
+              <circle cx="12" cy="12" r="4" fill="currentColor"/>
+              <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>
+            </g>
+            <path class="moon" d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"/>
+          </svg>
+          <span data-theme-label></span>
         </button>
         <a class="button primary utility-capture" href="/entries/new" data-global-capture><span aria-hidden="true">+</span> Capture</a>
       </header>

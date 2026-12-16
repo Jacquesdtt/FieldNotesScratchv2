@@ -1,4 +1,5 @@
 from datetime import date as calendar_date
+from itertools import chain
 from typing import NamedTuple
 
 from sqlalchemy import select
@@ -121,9 +122,12 @@ def search(db, techniques, *, query, group, start, end, project, investigation, 
 
     if group in ("", "Toolkit") and not any((start, end, project)):
         for key, tool in OPPORTUNITY_TOOLS.items():
-            if matches(
-                tool.title, tool.summary, *(text for pair in tool.examples for text in pair)
-            ):
+            guide_text = (
+                text
+                for guide in tool.guides
+                for text in (guide.title, guide.introduction, *chain.from_iterable(guide.rows))
+            )
+            if matches(tool.title, tool.summary, *guide_text):
                 yield Result("Toolkit", tool.title, tool.summary, f"/toolkit/opportunities/{key}")
         for item in techniques.values():
             if matches(item.title, item.question, item.source):

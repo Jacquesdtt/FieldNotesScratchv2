@@ -1,5 +1,5 @@
 from datetime import date, timedelta
-from re import findall
+from re import DOTALL, findall
 
 import pytest
 from alembic import command
@@ -460,19 +460,35 @@ def test_opportunity_navigation(client):
     assert client.get("/toolkit/verification").is_success
 
 
-def test_assessment_value_guide_is_searchable_and_preserves_answer_keys(client):
+def test_assessment_guides_are_searchable_and_preserve_answer_keys(client):
     path = "/toolkit/opportunities/assessment"
     html = client.get(path).text
     assert (
         html.index('name="answer3"')
         < html.index("Explore eight sources")
+        < html.index("Identify opportunities for leverage")
         < html.index('name="answer4"')
     )
-    assert html.count('<th scope="row">') == 8
+    value, leverage = findall(r"<tbody>(.*?)</tbody>", html, flags=DOTALL)
+    assert value.count('<th scope="row">') == 8
+    assert findall(r'<th scope="row">(.*?)</th>', leverage) == [
+        "Frequency",
+        "Reach",
+        "Criticality",
+        "Scalability",
+        "Reusability",
+    ]
+    assert "Does the benefit grow as the organisation grows?" in leverage
     assert "Identifying missed cross-selling opportunities" in html
     assert "Building reusable components for future projects" in html
     assert findall(r'name="answer(\d+)"', html) == list("1234567")
-    assert path in client.get("/search?q=risk+reduction&group=Toolkit").text
+    for query in (
+        "risk reduction",
+        "opportunities for leverage",
+        "reusability",
+        "processes benefit",
+    ):
+        assert path in client.get("/search", params={"q": query, "group": "Toolkit"}).text
 
 
 def test_export_titles_and_weekly_prompts(client):

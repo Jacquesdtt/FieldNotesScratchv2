@@ -5,11 +5,19 @@ from markdown_it import MarkdownIt
 
 
 @dataclass(frozen=True)
+class AssessmentGuide:
+    title: str
+    introduction: str
+    headings: tuple[str, str]
+    rows: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
 class OpportunityTool:
     label: str
     title: str
     summary: str
-    examples: tuple[tuple[str, str], ...] = ()
+    guides: tuple[AssessmentGuide, ...] = ()
 
 
 OPPORTUNITY_TOOLS = {
@@ -18,14 +26,37 @@ OPPORTUNITY_TOOLS = {
         "Engineering opportunity assessment",
         "Define the problem, weigh alternatives and decide how to verify the outcome.",
         (
-            ("Revenue generation", "Identifying missed cross-selling opportunities"),
-            ("Cost reduction", "Automating expensive legacy migrations"),
-            ("Risk reduction", "Preventing incorrect financial calculations"),
-            ("Increased capacity", "Allowing consultants to deliver more projects"),
-            ("Faster delivery", "Reducing time from client request to production"),
-            ("Quality improvement", "Detecting data discrepancies before publication"),
-            ("Capability expansion", "Providing services previously too expensive to offer"),
-            ("Strategic leverage", "Building reusable components for future projects"),
+            AssessmentGuide(
+                "Explore eight sources of value",
+                "Focusing only on direct revenue can hide other benefits. "
+                "Which of these apply, and how would you measure the change?",
+                ("Source of value", "Example"),
+                (
+                    ("Revenue generation", "Identifying missed cross-selling opportunities"),
+                    ("Cost reduction", "Automating expensive legacy migrations"),
+                    ("Risk reduction", "Preventing incorrect financial calculations"),
+                    ("Increased capacity", "Allowing consultants to deliver more projects"),
+                    ("Faster delivery", "Reducing time from client request to production"),
+                    ("Quality improvement", "Detecting data discrepancies before publication"),
+                    (
+                        "Capability expansion",
+                        "Providing services previously too expensive to offer",
+                    ),
+                    ("Strategic leverage", "Building reusable components for future projects"),
+                ),
+            ),
+            AssessmentGuide(
+                "Identify opportunities for leverage",
+                "Use these five questions to judge how much difference automating this task could make.",
+                ("Property", "Question to ask"),
+                (
+                    ("Frequency", "How often is this task performed?"),
+                    ("Reach", "How many people or processes benefit?"),
+                    ("Criticality", "What happens if this task is performed incorrectly?"),
+                    ("Scalability", "Does the benefit grow as the organisation grows?"),
+                    ("Reusability", "Can this capability solve other problems?"),
+                ),
+            ),
         ),
     ),
     "decision": OpportunityTool(
