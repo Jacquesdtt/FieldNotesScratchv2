@@ -6,6 +6,7 @@ from markdown_it import MarkdownIt
 
 @dataclass(frozen=True)
 class AssessmentGuide:
+    after_question: int
     title: str
     introduction: str
     headings: tuple[str, str]
@@ -27,6 +28,28 @@ OPPORTUNITY_TOOLS = {
         "Define the problem, weigh alternatives and decide how to verify the outcome.",
         (
             AssessmentGuide(
+                1,
+                "Understand the business before proposing technology",
+                "As a consultant, develop the habit of understanding the commercial model "
+                "of every organisation you work with.",
+                ("Business area", "Question to ask"),
+                (
+                    ("Revenue", "How does the organisation make money?"),
+                    ("Costs", "What are its largest costs?"),
+                    ("Growth", "What constrains its growth?"),
+                    ("Losses and errors", "Where does it experience significant losses or errors?"),
+                    (
+                        "Key decisions",
+                        "Which decisions have the greatest financial consequences?",
+                    ),
+                    (
+                        "Management priorities",
+                        "What does management want to improve but currently cannot?",
+                    ),
+                ),
+            ),
+            AssessmentGuide(
+                3,
                 "Explore eight sources of value",
                 "Focusing only on direct revenue can hide other benefits. "
                 "Which of these apply, and how would you measure the change?",
@@ -46,6 +69,7 @@ OPPORTUNITY_TOOLS = {
                 ),
             ),
             AssessmentGuide(
+                3,
                 "Identify opportunities for leverage",
                 "Use these five questions to judge how much difference automating this task could make.",
                 ("Property", "Question to ask"),
@@ -62,7 +86,9 @@ OPPORTUNITY_TOOLS = {
     "decision": OpportunityTool(
         "Decision framework",
         "Automation decision framework",
-        "Check whether the task can be removed or simplified before investing in automation.",
+        "Before starting, check whether you can remove or simplify the task. "
+        "This framework combines Lean, the Theory of Constraints, cost-benefit analysis "
+        "and product discovery.",
     ),
     "matrix": OpportunityTool(
         "Value–effort matrix",

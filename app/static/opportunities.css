@@ -4,6 +4,7 @@
 .opportunities footer, .roi-results { border-top: 1px solid var(--line); padding-top: 1rem; }
 .opportunities footer { gap: .55rem; }
 .opportunities .helper:empty { display: none; }
+#save-tool > .field { flex-basis: 100%; }
 #clear-tool { margin-left: auto; }
 .value-guide {
   margin-top: -.5rem; padding: .55rem .8rem; background: var(--green-soft);
