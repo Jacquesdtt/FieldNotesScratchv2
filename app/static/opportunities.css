@@ -5,6 +5,16 @@
 .opportunities footer { gap: .55rem; }
 .opportunities .helper:empty { display: none; }
 #clear-tool { margin-left: auto; }
+.value-guide {
+  margin-top: -.5rem; padding: .55rem .8rem; background: var(--green-soft);
+  font-size: .875rem; overflow-wrap: anywhere;
+}
+.value-guide summary, .value-guide th { font-weight: 600; }
+.value-guide p { margin: .6rem 0; }
+.value-guide table { width: 100%; border-collapse: collapse; text-align: left; }
+.value-guide th, .value-guide td { padding: .4rem 0; vertical-align: top; }
+.value-guide th:first-child { width: 34%; padding-right: .8rem; }
+.value-guide tbody tr { border-top: 1px solid var(--line); }
 .decision-path { list-style: none; padding: 0; margin: 0; counter-reset: step; }
 .decision-path li { position: relative; padding-left: 2.5rem; counter-increment: step; }
 .decision-path li + li { margin-top: 1rem; }
@@ -63,6 +73,10 @@
 .matrix button:hover { text-decoration: underline; }
 .matrix button:last-child { min-width: 1.7rem; text-align: right; font-size: 1rem; color: var(--muted); }
 @media (max-width: 680px) {
+  .value-guide thead { display: none; }
+  .value-guide th:first-child, .value-guide td { display: block; width: auto; }
+  .value-guide th:first-child { padding: .55rem 0 0; }
+  .value-guide td { padding: .15rem 0 .55rem; }
   .matrix-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .matrix-controls label:first-child { grid-column: 1 / -1; }
   .matrix h2, .matrix-axis { font-size: .72rem; }

@@ -5,12 +5,11 @@ import os
 import secrets
 import time
 from datetime import date, datetime, timedelta
-from datetime import time as day_time
 from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
 
-from .domain import LONDON
+from .domain import LONDON, london_midnight
 
 API = "https://www.googleapis.com/calendar/v3"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -25,7 +24,7 @@ class CalendarError(Exception):
 
 
 class GoogleCalendar:
-    def __init__(self, *, enabled=True):
+    def __init__(self):
         self.client_id = os.getenv("FIELDNOTES_GOOGLE_CLIENT_ID", "")
         self.secret = os.getenv("FIELDNOTES_GOOGLE_CLIENT_SECRET", "")
         self.redirect_uri = os.getenv(
@@ -33,8 +32,7 @@ class GoogleCalendar:
         )
         parsed = urlsplit(self.redirect_uri)
         self.configured = bool(
-            enabled
-            and self.client_id
+            self.client_id
             and self.secret
             and parsed.scheme == "http"
             and parsed.hostname in {"127.0.0.1", "localhost"}
@@ -189,8 +187,8 @@ class GoogleCalendar:
             return []
         calendars = await self.calendars()
         selected = [item for item in calendars if item["id"] in self.visible]
-        start_at = datetime.combine(start, day_time.min, tzinfo=LONDON)
-        end_at = datetime.combine(end + timedelta(days=1), day_time.min, tzinfo=LONDON)
+        start_at = london_midnight(start)
+        end_at = london_midnight(end + timedelta(days=1))
         params = {
             "timeMin": start_at.isoformat(),
             "timeMax": end_at.isoformat(),

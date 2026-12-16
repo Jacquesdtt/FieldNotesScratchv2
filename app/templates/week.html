@@ -7,9 +7,9 @@
   {% endcall %}
   <div class="desk-grid">
     <div class="stack">
-      {% for name, title, prompts in [('intentions', 'Weekly intentions', intentions), ('reflection', 'Weekly reflection', reflection)] %}
+      {% for name, prompts in sections.items() %}
       <section id="{{ name }}" class="panel card-pad">
-        <div class="section-head"><h2>{{ title }}</h2></div>
+        <div class="section-head"><h2>Weekly {{ name }}</h2></div>
         <form class="form-stack" action="/week/{{ start }}/{{ name }}" method="post">
           {{ ui.csrf_token(csrf) }}
           {% set values = record|attr(name) if record else {} %}

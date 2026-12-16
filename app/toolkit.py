@@ -9,6 +9,7 @@ class OpportunityTool:
     label: str
     title: str
     summary: str
+    examples: tuple[tuple[str, str], ...] = ()
 
 
 OPPORTUNITY_TOOLS = {
@@ -16,6 +17,16 @@ OPPORTUNITY_TOOLS = {
         "Assessment",
         "Engineering opportunity assessment",
         "Define the problem, weigh alternatives and decide how to verify the outcome.",
+        (
+            ("Revenue generation", "Identifying missed cross-selling opportunities"),
+            ("Cost reduction", "Automating expensive legacy migrations"),
+            ("Risk reduction", "Preventing incorrect financial calculations"),
+            ("Increased capacity", "Allowing consultants to deliver more projects"),
+            ("Faster delivery", "Reducing time from client request to production"),
+            ("Quality improvement", "Detecting data discrepancies before publication"),
+            ("Capability expansion", "Providing services previously too expensive to offer"),
+            ("Strategic leverage", "Building reusable components for future projects"),
+        ),
     ),
     "decision": OpportunityTool(
         "Decision framework",

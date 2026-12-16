@@ -7,6 +7,8 @@ from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import make_url
 
+from .models import utc_now
+
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_LOCK = int.from_bytes(b"FNschema", "big")
 WRITE_LOCK = int.from_bytes(b"FNwrites", "big")
@@ -36,9 +38,16 @@ def sqlite_settings(connection, _):
     connection.execute("PRAGMA busy_timeout = 5000")
 
 
-def upsert(db, model):
+def save_section(db, key, day, **changes):
+    """Update only the submitted day or week section, preserving the other answers."""
     insert = postgres_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
-    return insert(model)
+    statement = insert(key.class_).values({key: day, **changes})
+    db.execute(
+        statement.on_conflict_do_update(
+            index_elements=[key], set_={**changes, "updated_at": utc_now()}
+        )
+    )
+    db.commit()
 
 
 def serialize_writes(db):

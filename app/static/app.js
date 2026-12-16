@@ -3,28 +3,22 @@
 const draftPrefix = "fieldnotes:draft:";
 const pendingKey = "fieldnotes:pending-save";
 
-function storage(type, key, value) {
-  try {
-    const store = window[type];
-    if (value === undefined) return store.getItem(key);
-    if (value === null) store.removeItem(key);
-    else store.setItem(key, value);
-    return true;
-  } catch {
-    return value === undefined ? null : false;
-  }
-}
-
 const pending = storage("sessionStorage", pendingKey);
 if (pending) {
+  storage("sessionStorage", pendingKey, null);
   if (document.querySelector('[data-saved="yes"]')) {
-    const [key, content] = JSON.parse(pending);
-    if (storage("localStorage", key) === content) storage("localStorage", key, null);
+    try {
+      const [key, content] = JSON.parse(pending);
+      if (key.startsWith(draftPrefix) && storage("localStorage", key) === content) {
+        storage("localStorage", key, null);
+      }
+    } catch {
+      // Invalid pending data must never prevent capture or remove a draft.
+    }
     const address = new URL(location.href);
     address.searchParams.delete("notice");
     history.replaceState(history.state, "", address);
   }
-  storage("sessionStorage", pendingKey, null);
 }
 
 for (const form of document.querySelectorAll("form[data-draft]")) {
@@ -39,6 +33,7 @@ for (const form of document.querySelectorAll("form[data-draft]")) {
   }
 
   const saveDraft = () => {
+    editor.setCustomValidity("");
     const changed = editor.value !== initial;
     const stored = storage("localStorage", key, changed ? editor.value : null);
     status.textContent = stored ? (changed ? "Draft saved on this device." : "") : "Draft storage is unavailable.";
@@ -57,10 +52,8 @@ for (const form of document.querySelectorAll("form[data-draft]")) {
       editor.reportValidity();
       return;
     }
-    saveDraft();
     storage("sessionStorage", pendingKey, JSON.stringify([key, editor.value]));
   });
-  editor.addEventListener("input", () => editor.setCustomValidity(""));
 }
 
 const search = document.getElementById("global-search");

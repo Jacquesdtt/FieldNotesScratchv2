@@ -12,8 +12,8 @@
     {{ ui.area('problem', 'Question or problem statement', record.problem if record else (source_entry.content if source_entry else ''), 4, 'What do you want to find out?') }}
     <div class="field-grid">
       {{ ui.projects_select(projects, chosen_project) }}
-      {{ ui.options('guidance', 'Guidance', modes, record.guidance if record else 'Guided') }}
-      {{ ui.options('status', 'Status', ('Open', 'Paused', 'Closed'), record.status if record else 'Open') }}
+      {{ ui.options('guidance', 'Guidance', modes, record.guidance if record else modes[0]) }}
+      {{ ui.options('status', 'Status', investigation_statuses, record.status if record else investigation_statuses[0]) }}
       {{ ui.input('notebook', 'Paper notebook and page', record.notebook if record else (source_entry.notebook if source_entry else ''), max=250) }}
     </div>
     <details class="disclosure"{% if record %} open{% endif %}>

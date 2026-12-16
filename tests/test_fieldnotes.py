@@ -8,8 +8,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import inspect
 
 from app.db import ROOT
-from app.domain import monday, today
+from app.domain import london_date, monday, today
 from app.main import create_app
+from app.models import Entry, Investigation
 
 
 def client_for(path):
@@ -277,8 +278,8 @@ def test_week_sections_and_london_day_boundary(client):
     previous = monday(selected)
     following = previous + timedelta(days=7)
     assert previous == date(2026, 3, 23)
-    assert client.app.state.to_london_date("2026-03-29T23:15:00+00:00") == following
-    assert client.app.state.to_london_date("2026-10-24T23:15:00+00:00") == date(2026, 10, 25)
+    assert london_date("2026-03-29T23:15:00+00:00") == following
+    assert london_date("2026-10-24T23:15:00+00:00") == date(2026, 10, 25)
     post(client, f"/week/{previous}/intentions", focus="Understand late records")
     post(client, f"/week/{previous}/reflection", learn="Retries and replays need separate tests.")
     post(client, f"/week/{previous}/intentions", focus="Revise my intention")
@@ -457,3 +458,109 @@ def test_opportunity_navigation(client):
         assert "/toolkit/opportunities/assessment" in client.get(path).text
     assert client.get("/toolkit/opportunities/unknown").status_code == 404
     assert client.get("/toolkit/verification").is_success
+
+
+def test_assessment_value_guide_is_searchable_and_preserves_answer_keys(client):
+    path = "/toolkit/opportunities/assessment"
+    html = client.get(path).text
+    assert (
+        html.index('name="answer3"')
+        < html.index("Explore eight sources")
+        < html.index('name="answer4"')
+    )
+    assert html.count('<th scope="row">') == 8
+    assert "Identifying missed cross-selling opportunities" in html
+    assert "Building reusable components for future projects" in html
+    assert findall(r'name="answer(\d+)"', html) == list("1234567")
+    assert path in client.get("/search?q=risk+reduction&group=Toolkit").text
+
+
+def test_export_titles_and_weekly_prompts(client):
+    for note in ("First", "Second"):
+        post(client, "/entries/new", content=note, activity_date="2026-04-01")
+    post(client, "/week/2026-03-30/intentions", understand="Retries")
+    post(client, "/week/2026-03-30/reflection", understand="Idempotence")
+    md = client.get("/export/md").text
+    for number in (1, 2):
+        assert f"### Logbook entry · #{number} · 2026-04-01" in md
+    assert "What do I want to understand?** · Retries" in md
+    assert "What did I understand better?** · Idempotence" in md
+
+
+def test_form_size_and_encoding_errors_leave_records_untouched(client):
+    url = "/entries/new"
+    for size in ("invalid", "0", "1", str(3 * 1024 * 1024 + 1)):
+        response = client.post(url, data={"content": "test"}, headers={"Content-Length": size})
+        assert response.status_code == 413
+        assert response.headers["Cache-Control"] == "no-store"
+        assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+    assert client.post(url, json={"content": "test"}).status_code == 415
+    assert post(client, url, content="abc\x00def").status_code == 422
+    for data in (b"content=%FF", b"field=a&" * 1001):
+        response = client.post(
+            url, content=data, headers={"Content-Type": "application/x-www-form-urlencoded"}
+        )
+        assert response.status_code == 422
+    assert client.get(f"/entries/{2**65}").status_code == 422
+    assert export(client)["entries"] == []
+
+
+def test_form_repeated_fields_and_blank_edits(client):
+    ids = [
+        created_id(post(client, "/entries/new", content=text)) for text in ("A + B", "£40 & €50")
+    ]
+    review = created_id(post(client, "/review/new", title="Test", evidence=ids, notes="Draft"))
+    assert [row["entry_id"] for row in export(client)["review_evidence"]] == ids
+    post(client, f"/review/{review}/edit", title="Test", notes="", evidence=ids[1])
+    result = export(client)
+    assert result["reviews"][0]["content"]["notes"] == ""
+    assert result["review_evidence"] == [{"review_id": review, "entry_id": ids[1]}]
+
+
+def test_search_pages_keep_exact_totals_and_order_across_batches(client):
+    with client.app.state.engine.begin() as db:
+        db.execute(
+            Entry.__table__.insert(),
+            [
+                {
+                    "content": f"Straße {i}",
+                    "activity_date": today(),
+                    "created_at": "2026-01-01T00:00:00+00:00",
+                }
+                for i in range(105)
+            ],
+        )
+    path = "/search?group=Entries&q=STRASSE&page="
+    pages = [client.get(path + str(n)).text for n in range(1, 5)]
+    assert all("105 results" in html for html in pages)
+    assert "Next page" not in pages[-1] and "Previous page" not in pages[0]
+    assert findall(r'href="/entries/(\d+)"', "".join(pages)) == list(map(str, range(105, 0, -1)))
+
+
+def test_week_filter_uses_london_midnight_after_clock_change(client):
+    with client.app.state.engine.begin() as db:
+        db.execute(
+            Investigation.__table__.insert(),
+            [
+                {"title": "Inside Sunday", "updated_at": "2026-03-29T22:59:59.999999+00:00"},
+                {"title": "Inside Monday", "updated_at": "2026-03-29T23:00:00.000000+00:00"},
+            ],
+        )
+    sunday = client.get("/week?day=2026-03-29").text
+    monday_page = client.get("/week?day=2026-03-30").text
+    assert "Inside Sunday" in sunday and "Inside Monday" not in sunday
+    assert "Inside Sunday" not in monday_page and "Inside Monday" in monday_page
+
+
+def test_edit_keeps_linked_revision_in_its_original_context(client):
+    project = created_id(post(client, "/projects/new", name="Test"))
+    original = created_id(post(client, "/entries/new", content="Guess", project_id=project))
+    revised = created_id(
+        post(client, "/entries/new", content="Checked", project_id=project, supersedes_id=original)
+    )
+    assert post(client, f"/entries/{revised}/edit", content="Edited").status_code == 422
+    assert (
+        post(client, f"/entries/{revised}/edit", content="Edited", project_id=project).status_code
+        == 303
+    )
+    assert export(client)["entries"][1]["supersedes_id"] == original

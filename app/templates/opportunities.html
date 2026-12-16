@@ -38,6 +38,20 @@
               'How will I verify that the expected value was realised?'
             ] %}
               {{ ui.area('answer' ~ loop.index, loop.index ~ '. ' ~ prompt, rows=2, placeholder='Your assessment…') }}
+              {% if loop.index == 3 %}
+                <details class="value-guide">
+                  <summary>Explore eight sources of value</summary>
+                  <p>Focusing only on direct revenue can hide other benefits. Which of these apply, and how would you measure the change?</p>
+                  <table>
+                    <thead><tr><th scope="col">Source of value</th><th scope="col">Example</th></tr></thead>
+                    <tbody>
+                      {% for source, example in tools[tool].examples %}
+                        <tr><th scope="row">{{ source }}</th><td>{{ example }}</td></tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </details>
+              {% endif %}
             {% endfor %}
           {% else %}
             <ol class="decision-path">

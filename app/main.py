@@ -1,6 +1,5 @@
 import os
 from contextlib import asynccontextmanager
-from datetime import datetime
 from pathlib import Path
 from secrets import token_urlsafe
 
@@ -13,7 +12,6 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import calendar_routes, library_routes, routes
 from .calendar import GoogleCalendar
 from .db import ROOT, open_database
-from .domain import LONDON
 from .toolkit import load_techniques
 from .web import page
 
@@ -33,10 +31,7 @@ def create_app(database_path=None):
             raise RuntimeError("The Vercel notebook requires its own Postgres database.")
         app.state.engine = open_database(path, postgres_url=database_url)
         app.state.techniques = load_techniques()
-        app.state.calendar = GoogleCalendar(enabled=not hosted)
-        app.state.to_london_date = lambda timestamp: (
-            datetime.fromisoformat(timestamp).astimezone(LONDON).date()
-        )
+        app.state.calendar = None if hosted else GoogleCalendar()
         try:
             yield
         finally:
@@ -57,22 +52,9 @@ def create_app(database_path=None):
     async def browser_security(request: Request, call_next):
         cookie = request.cookies.get("fieldnotes_csrf")
         request.state.csrf = cookie or token_urlsafe(32)
-        if request.method == "POST":
-            try:
-                length = int(request.headers.get("content-length", "0"))
-            except ValueError:
-                length = 0
-            if not 0 < length <= 3 * 1024 * 1024:
-                response = page(
-                    request,
-                    "error.html",
-                    code=413,
-                    message="The form is missing or exceeds the allowed size.",
-                )
-                response.status_code = 413
-                return response
         response = await call_next(request)
-        if not cookie and not request.url.path.startswith("/static/"):
+        static = request.url.path.startswith("/static/")
+        if not cookie and not static:
             response.set_cookie(
                 "fieldnotes_csrf",
                 request.state.csrf,
@@ -87,28 +69,36 @@ def create_app(database_path=None):
         )
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
-        if not request.url.path.startswith("/static/"):
+        if not static:
             response.headers["Cache-Control"] = "no-store"
         return response
 
     @app.exception_handler(HTTPException)
     async def http_error(request, exc):
-        response = page(request, "error.html", code=exc.status_code, message=exc.detail)
-        response.status_code = exc.status_code
-        return response
+        return page(
+            request,
+            "error.html",
+            status_code=exc.status_code,
+            message=exc.detail,
+            headers=exc.headers,
+        )
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, exc):
-        response = page(
-            request, "error.html", code=422, message="Check the date or record in the address."
+        return page(
+            request,
+            "error.html",
+            status_code=422,
+            message="Check the date or record in the address.",
         )
-        response.status_code = 422
-        return response
 
     app.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="static")
     app.include_router(routes.router)
     app.include_router(library_routes.router)
-    app.include_router(calendar_routes.router)
+    if hosted:
+        app.add_api_route("/calendar", calendar_routes.calendar_settings)
+    else:
+        app.include_router(calendar_routes.router)
     return app
 
 
