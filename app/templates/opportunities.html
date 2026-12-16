@@ -83,6 +83,9 @@
           <input type="hidden" name="kind" value="Decision">
           <input type="hidden" name="stage" value="Understand">
           <input type="hidden" name="content">
+          {% if tool == 'assessment' %}
+            {{ ui.projects_select(projects, none, 'No project (one-off assessment)') }}
+          {% endif %}
           <button class="button primary" type="submit">Save to Logbook</button>
           <button class="button secondary" type="button" id="copy-tool">Copy text</button>
           <button class="text-button" type="button" id="clear-tool">{{ 'Reset calculator' if tool == 'roi' else 'Clear matrix' if tool == 'matrix' else 'Clear draft' }}</button>

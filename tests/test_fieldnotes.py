@@ -460,6 +460,35 @@ def test_opportunity_navigation(client):
     assert client.get("/toolkit/verification").is_success
 
 
+def test_assessment_save_with_and_without_project(client):
+    project = created_id(post(client, "/projects/new", name="Invoice checks"))
+    html = client.get("/toolkit/opportunities/assessment").text
+    form = html.split('id="save-tool">', 1)[1].split("</form>", 1)[0]
+    assert 'name="project_id"' in form
+    assert '<option value="">No project (one-off assessment)</option>' in form
+    assert f'<option value="{project}">Invoice checks</option>' in form
+
+    def save(project_id, content):
+        return created_id(
+            post(
+                client,
+                "/entries/new",
+                kind="Decision",
+                stage="Understand",
+                project_id=project_id,
+                content=content,
+            )
+        )
+
+    linked = save(project, "Recover missed invoices")
+    standalone = save("", "Estimate reporting costs")
+    history = client.get(f"/projects/{project}").text
+    assert f'href="/entries/{linked}"' in history
+    assert f'href="/entries/{standalone}"' not in history
+    assert "Invoice checks" in client.get(f"/entries/{linked}").text
+    assert "Invoice checks" not in client.get(f"/entries/{standalone}").text
+
+
 def test_decision_framework_context_and_steps(client):
     path = "/toolkit/opportunities/decision"
     html = client.get(path).text

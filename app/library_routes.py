@@ -79,10 +79,17 @@ def toolkit(request: Request, question: str = ""):
 
 
 @router.get("/toolkit/opportunities/{tool}")
-def opportunity_tool(request: Request, tool: str):
+def opportunity_tool(request: Request, tool: str, db: DB):
     if tool not in OPPORTUNITY_TOOLS:
         raise HTTPException(404, "That opportunity tool could not be found.")
-    return page(request, "opportunities.html", active="toolkit", tools=OPPORTUNITY_TOOLS, tool=tool)
+    return page(
+        request,
+        "opportunities.html",
+        active="toolkit",
+        tools=OPPORTUNITY_TOOLS,
+        tool=tool,
+        projects=project_list(db) if tool == "assessment" else (),
+    )
 
 
 @router.get("/toolkit/{slug}")

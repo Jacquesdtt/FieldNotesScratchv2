@@ -30,7 +30,7 @@ Choose **Assess an opportunity** in Toolkit or Workbench. The four tools also ap
 - **Value–effort matrix** compares ideas using high or low business value and implementation effort. Select an idea to reclassify it. Only added ideas appear in saved entries.
 - **ROI calculator** estimates recovered capacity over 48 working weeks. Net annual hours deduct 12 months of maintenance. First-year net value deducts development hours as well, then multiplies by the hourly rate. Payback in months equals 12 times development hours divided by positive net annual hours. These estimates assume that all saved time can be reused.
 
-Each tool keeps one working draft in this browser. **Save to Logbook** creates a separate Decision entry that you can edit, export or use to start an investigation. **Copy text** copies the current result. Clearing a tool leaves saved entries intact. JavaScript is required for the interactive tools.
+Each tool keeps one working draft in this browser. **Save to Logbook** creates a separate Decision entry that you can edit, export or use to start an investigation. When saving an assessment, choose a **Project** to include the entry in its history or leave **No project** selected for a one-off assessment. **Copy text** copies the current result. Clearing a tool leaves saved entries intact. JavaScript is required for the interactive tools.
 
 ## Instrument handbook
 

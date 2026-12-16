@@ -187,6 +187,7 @@ const current = initialise(draft);
 document.getElementById("tool-actions").hidden = false;
 document.getElementById("clear-tool").onclick = () => {
   if (!confirm("Reset this tool? Saved Logbook entries will be kept.")) return;
+  save.reset();
   current.reset();
   status.textContent = storage("localStorage", draftKey, null) ? "Reset complete." : "Could not clear browser storage.";
 };
