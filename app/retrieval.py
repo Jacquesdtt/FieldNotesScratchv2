@@ -122,12 +122,14 @@ def search(db, techniques, *, query, group, start, end, project, investigation, 
 
     if group in ("", "Toolkit") and not any((start, end, project)):
         for key, tool in OPPORTUNITY_TOOLS.items():
+            prompts = (question.prompt for question in tool.questions)
             guide_text = (
                 text
-                for guide in tool.guides
+                for question in tool.questions
+                for guide in question.guides
                 for text in (guide.title, guide.introduction, *chain.from_iterable(guide.rows))
             )
-            if matches(tool.title, tool.summary, *guide_text):
+            if matches(tool.title, tool.summary, *prompts, *guide_text):
                 yield Result("Toolkit", tool.title, tool.summary, f"/toolkit/opportunities/{key}")
         for item in techniques.values():
             if matches(item.title, item.question, item.source):

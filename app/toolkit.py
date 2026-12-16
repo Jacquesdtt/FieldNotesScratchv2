@@ -6,7 +6,6 @@ from markdown_it import MarkdownIt
 
 @dataclass(frozen=True)
 class AssessmentGuide:
-    after_question: int
     title: str
     introduction: str
     headings: tuple[str, str]
@@ -14,73 +13,88 @@ class AssessmentGuide:
 
 
 @dataclass(frozen=True)
+class AssessmentQuestion:
+    number: int  # Also identifies the answer in existing browser drafts.
+    prompt: str
+    guides: tuple[AssessmentGuide, ...] = ()
+
+
+@dataclass(frozen=True)
 class OpportunityTool:
     label: str
     title: str
     summary: str
-    guides: tuple[AssessmentGuide, ...] = ()
+    questions: tuple[AssessmentQuestion, ...] = ()
 
+
+BUSINESS_MODEL = AssessmentGuide(
+    "Understand the business before proposing technology",
+    "As a consultant, develop the habit of understanding the commercial model "
+    "of every organisation you work with.",
+    ("Business area", "Question to ask"),
+    (
+        ("Revenue", "How does the organisation make money?"),
+        ("Costs", "What are its largest costs?"),
+        ("Growth", "What constrains its growth?"),
+        ("Losses and errors", "Where does it experience significant losses or errors?"),
+        (
+            "Key decisions",
+            "Which decisions have the greatest financial consequences?",
+        ),
+        (
+            "Management priorities",
+            "What does management want to improve but currently cannot?",
+        ),
+    ),
+)
+
+SOURCES_OF_VALUE = AssessmentGuide(
+    "Explore eight sources of value",
+    "Consider benefits beyond direct revenue. Count each benefit only once.",
+    ("Source of value", "Example"),
+    (
+        ("Revenue generation", "Identifying missed cross-selling opportunities"),
+        ("Cost reduction", "Automating expensive legacy migrations"),
+        ("Risk reduction", "Preventing incorrect financial calculations"),
+        ("Increased capacity", "Allowing consultants to deliver more projects"),
+        ("Faster delivery", "Reducing time from client request to production"),
+        ("Quality improvement", "Detecting data discrepancies before publication"),
+        (
+            "Capability expansion",
+            "Providing services previously too expensive to offer",
+        ),
+        ("Strategic leverage", "Building reusable components for future projects"),
+    ),
+)
+
+LEVERAGE = AssessmentGuide(
+    "Identify opportunities for leverage",
+    "Estimate how widely the benefits could extend.",
+    ("Property", "Question to ask"),
+    (
+        ("Frequency", "How often is this task performed?"),
+        ("Reach", "How many people or processes benefit?"),
+        ("Criticality", "What happens if this task is performed incorrectly?"),
+        ("Scalability", "Does the benefit grow as the organisation grows?"),
+        ("Reusability", "Can this capability solve other problems?"),
+    ),
+)
 
 OPPORTUNITY_TOOLS = {
     "assessment": OpportunityTool(
         "Assessment",
         "Engineering opportunity assessment",
-        "Define the problem, weigh alternatives and decide how to verify the outcome.",
+        "Answer only the questions that affect your decision.",
         (
-            AssessmentGuide(
-                1,
-                "Understand the business before proposing technology",
-                "As a consultant, develop the habit of understanding the commercial model "
-                "of every organisation you work with.",
-                ("Business area", "Question to ask"),
-                (
-                    ("Revenue", "How does the organisation make money?"),
-                    ("Costs", "What are its largest costs?"),
-                    ("Growth", "What constrains its growth?"),
-                    ("Losses and errors", "Where does it experience significant losses or errors?"),
-                    (
-                        "Key decisions",
-                        "Which decisions have the greatest financial consequences?",
-                    ),
-                    (
-                        "Management priorities",
-                        "What does management want to improve but currently cannot?",
-                    ),
-                ),
+            AssessmentQuestion(1, "What problem are you solving, and for whom?", (BUSINESS_MODEL,)),
+            AssessmentQuestion(2, "What happens if nothing changes?"),
+            AssessmentQuestion(
+                3, "What measurable improvement do you expect?", (SOURCES_OF_VALUE, LEVERAGE)
             ),
-            AssessmentGuide(
-                3,
-                "Explore eight sources of value",
-                "Focusing only on direct revenue can hide other benefits. "
-                "Which of these apply, and how would you measure the change?",
-                ("Source of value", "Example"),
-                (
-                    ("Revenue generation", "Identifying missed cross-selling opportunities"),
-                    ("Cost reduction", "Automating expensive legacy migrations"),
-                    ("Risk reduction", "Preventing incorrect financial calculations"),
-                    ("Increased capacity", "Allowing consultants to deliver more projects"),
-                    ("Faster delivery", "Reducing time from client request to production"),
-                    ("Quality improvement", "Detecting data discrepancies before publication"),
-                    (
-                        "Capability expansion",
-                        "Providing services previously too expensive to offer",
-                    ),
-                    ("Strategic leverage", "Building reusable components for future projects"),
-                ),
-            ),
-            AssessmentGuide(
-                3,
-                "Identify opportunities for leverage",
-                "Use these five questions to judge how much difference automating this task could make.",
-                ("Property", "Question to ask"),
-                (
-                    ("Frequency", "How often is this task performed?"),
-                    ("Reach", "How many people or processes benefit?"),
-                    ("Criticality", "What happens if this task is performed incorrectly?"),
-                    ("Scalability", "Does the benefit grow as the organisation grows?"),
-                    ("Reusability", "Can this capability solve other problems?"),
-                ),
-            ),
+            AssessmentQuestion(4, "What is the simplest workable change?"),
+            AssessmentQuestion(5, "What will it cost to build and maintain?"),
+            AssessmentQuestion(6, "How does it compare with the best alternative?"),
+            AssessmentQuestion(7, "How and when will you check the result?"),
         ),
     ),
     "decision": OpportunityTool(

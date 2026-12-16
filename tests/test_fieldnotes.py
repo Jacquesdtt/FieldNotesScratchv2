@@ -436,7 +436,7 @@ def test_toolkit_template_prefills_an_entry(client):
 @pytest.mark.parametrize(
     ("tool", "query", "prompt"),
     [
-        ("assessment", "opportunity assessment", "What happens if I do nothing?"),
+        ("assessment", "opportunity assessment", "What happens if nothing changes?"),
         ("decision", "automation decision", "Identify the constraint"),
         ("matrix", "value effort matrix", "Strategic projects"),
         ("roi", "automation roi", "Monthly maintenance hours"),
@@ -534,6 +534,7 @@ def test_assessment_guides_are_searchable_and_preserve_answer_keys(client):
     assert "Building reusable components for future projects" in html
     assert findall(r'name="answer(\d+)"', html) == list("1234567")
     for query in (
+        "measurable improvement",
         "commercial model",
         "financial consequences",
         "risk reduction",

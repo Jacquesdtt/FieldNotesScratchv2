@@ -25,7 +25,7 @@ Open the fictional pipeline investigation from **Today** or **Workbench** for a 
 
 Choose **Assess an opportunity** in Toolkit or Workbench. The four tools also appear in search.
 
-- **Assessment** covers the problem, the cost of doing nothing, measurable value, the simplest solution, costs, alternatives and verification. Under question 1, expand **Understand the business before proposing technology** for six questions about the organisation’s commercial model. Under question 3, expand **Explore eight sources of value** for examples or **Identify opportunities for leverage** to assess frequency, reach, criticality, scalability and reusability.
+- **Assessment** starts with the problem and who it affects. Compare the current situation with the expected improvement, weigh the simplest change against its cost, then consider alternatives and how to check the result. Expand the business guide under question 1 or the value and leverage guides under question 3.
 - **Decision framework** helps you decide whether to eliminate, simplify or automate a task. Record the constraint and the smallest experiment that would justify further work.
 - **Value–effort matrix** compares ideas using high or low business value and implementation effort. Select an idea to reclassify it. Only added ideas appear in saved entries.
 - **ROI calculator** estimates recovered capacity over 48 working weeks. Net annual hours deduct 12 months of maintenance. First-year net value deducts development hours as well, then multiplies by the hourly rate. Payback in months equals 12 times development hours divided by positive net annual hours. These estimates assume that all saved time can be reused.
