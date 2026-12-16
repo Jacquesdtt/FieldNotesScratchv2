@@ -460,16 +460,38 @@ def test_opportunity_navigation(client):
     assert client.get("/toolkit/verification").is_success
 
 
+def test_decision_framework_context_and_steps(client):
+    path = "/toolkit/opportunities/decision"
+    html = client.get(path).text
+    assert "Lean, the Theory of Constraints, cost-benefit analysis and product discovery" in html
+    assert findall(r'name="step(\d+)"', html) == list("1234567")
+    assert (
+        path
+        in client.get("/search", params={"q": "theory of constraints", "group": "Toolkit"}).text
+    )
+
+
 def test_assessment_guides_are_searchable_and_preserve_answer_keys(client):
     path = "/toolkit/opportunities/assessment"
     html = client.get(path).text
     assert (
-        html.index('name="answer3"')
+        html.index('name="answer1"')
+        < html.index("Understand the business before proposing technology")
+        < html.index('name="answer2"')
+        < html.index('name="answer3"')
         < html.index("Explore eight sources")
         < html.index("Identify opportunities for leverage")
         < html.index('name="answer4"')
     )
-    value, leverage = findall(r"<tbody>(.*?)</tbody>", html, flags=DOTALL)
+    business, value, leverage = findall(r"<tbody>(.*?)</tbody>", html, flags=DOTALL)
+    assert findall(r"<td>(.*?)</td>", business) == [
+        "How does the organisation make money?",
+        "What are its largest costs?",
+        "What constrains its growth?",
+        "Where does it experience significant losses or errors?",
+        "Which decisions have the greatest financial consequences?",
+        "What does management want to improve but currently cannot?",
+    ]
     assert value.count('<th scope="row">') == 8
     assert findall(r'<th scope="row">(.*?)</th>', leverage) == [
         "Frequency",
@@ -483,6 +505,8 @@ def test_assessment_guides_are_searchable_and_preserve_answer_keys(client):
     assert "Building reusable components for future projects" in html
     assert findall(r'name="answer(\d+)"', html) == list("1234567")
     for query in (
+        "commercial model",
+        "financial consequences",
         "risk reduction",
         "opportunities for leverage",
         "reusability",
