@@ -1,11 +1,10 @@
 from sqlalchemy import select
 
 from .domain import (
-    INTENTIONS,
     LEARNING_PROGRESS,
     PROJECT_FIELDS,
-    REFLECTION,
     RETROSPECTIVE,
+    WEEK_SECTIONS,
     row_data,
 )
 from .models import Day, Entry, EntryRevision, Investigation, Project, Review, ReviewEvidence, Week
@@ -13,7 +12,7 @@ from .models import Day, Entry, EntryRevision, Investigation, Project, Review, R
 COLLECTIONS = (
     ("projects", Project, ("name", "Project")),
     ("investigations", Investigation, ("title", "Investigation")),
-    ("entries", Entry, ("content", "Logbook entry")),
+    ("entries", Entry, ("", "Logbook entry")),
     ("entry_revisions", EntryRevision, ("", "Entry revision")),
     ("days", Day, ("date", "Day")),
     ("weeks", Week, ("start", "Week of")),
@@ -21,8 +20,6 @@ COLLECTIONS = (
     ("review_evidence", ReviewEvidence, ("", "Review evidence")),
 )
 LABELS = {
-    **INTENTIONS,
-    **REFLECTION,
     **PROJECT_FIELDS,
     **RETROSPECTIVE,
     **LEARNING_PROGRESS,
@@ -55,14 +52,15 @@ def escape_markdown(text):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def markdown_rows(record, excluded=()):
+def markdown_rows(record, excluded=(), labels=LABELS):
     result = []
     for key, value in record.items():
         if key in excluded or value in ("", None, False, {}):
             continue
-        label = LABELS.get(key, key.replace("_", " ").capitalize())
+        label = labels.get(key, key.replace("_", " ").capitalize())
         if isinstance(value, dict):
-            result.extend([f"**{label}**", "", *markdown_rows(value)])
+            prompts = WEEK_SECTIONS.get(key, LABELS)
+            result.extend([f"**{label}**", "", *markdown_rows(value, labels=prompts)])
         elif key in REFERENCES:
             result.append(f"**{label}** · [{value}](#{REFERENCES[key]}-{value})")
         elif isinstance(value, str) and "\n" in value:
@@ -81,10 +79,11 @@ def export_markdown(data):
             if identifier and name in ("projects", "investigations", "entries", "reviews"):
                 anchor = {"entries": "entry"}.get(name, name.removesuffix("s"))
                 result.append(f'<a id="{anchor}-{identifier}"></a>')
-            title = record.get(title_key, "")
-            if title_key == "content":
-                title = f"#{identifier} · {record['activity_date']}"
-                title_key = ""
+            title = (
+                f"#{identifier} · {record['activity_date']}"
+                if name == "entries"
+                else record.get(title_key, "")
+            )
             result.extend(
                 [
                     f"### {label}{' · ' + escape_markdown(title) if title else ''}",

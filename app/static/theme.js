@@ -1,57 +1,43 @@
 "use strict";
 
-(() => {
-  const root = document.documentElement;
-  const preferenceKey = "fieldnotes:theme";
-
-  function readTheme() {
-    try {
-      return localStorage.getItem(preferenceKey);
-    } catch {
-      return null;
-    }
+function storage(type, key, value) {
+  try {
+    const store = window[type];
+    if (value === undefined) return store.getItem(key);
+    if (value === null) store.removeItem(key);
+    else store.setItem(key, value);
+    return true;
+  } catch {
+    return value === undefined ? null : false;
   }
+}
 
-  function applyTheme(theme) {
-    root.dataset.theme = theme === "light" ? "light" : "dark";
-  }
+// Apply the preference before CSS loads. Drafts use the same storage fallback.
+const themeKey = "fieldnotes:theme";
+function applyTheme(theme = storage("localStorage", themeKey)) {
+  const light = theme === "light";
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+  const toggle = document.querySelector("[data-theme-toggle]");
+  if (!toggle) return;
+  const next = light ? "Dark" : "Light";
+  toggle.querySelector("[data-theme-label]").textContent = next;
+  toggle.title = `Switch to ${next.toLowerCase()} mode`;
+  toggle.setAttribute("aria-label", toggle.title);
+  toggle.hidden = false;
+}
 
-  // Apply the saved theme before the page styles are loaded.
-  applyTheme(readTheme());
-
-  document.addEventListener("DOMContentLoaded", () => {
-    const toggle = document.querySelector("[data-theme-toggle]");
-    const label = toggle.querySelector("[data-theme-label]");
-
-    function updateToggle() {
-      const next = root.dataset.theme === "light" ? "Dark" : "Light";
-      const action = `Switch to ${next.toLowerCase()} mode`;
-      label.textContent = next;
-      toggle.setAttribute("aria-label", action);
-      toggle.title = action;
-    }
-
-    function syncTheme() {
-      applyTheme(readTheme());
-      updateToggle();
-    }
-
-    updateToggle();
-    toggle.hidden = false;
-    toggle.addEventListener("click", () => {
-      applyTheme(root.dataset.theme === "light" ? "dark" : "light");
-      updateToggle();
-      try {
-        localStorage.setItem(preferenceKey, root.dataset.theme);
-      } catch {
-        // The current page still uses the selected theme when storage is unavailable.
-      }
-    });
-    window.addEventListener("storage", event => {
-      if (event.key === preferenceKey || event.key === null) syncTheme();
-    });
-    window.addEventListener("pageshow", event => {
-      if (event.persisted) syncTheme();
-    });
+applyTheme();
+document.addEventListener("DOMContentLoaded", () => {
+  applyTheme();
+  document.querySelector("[data-theme-toggle]").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    applyTheme(next);
+    storage("localStorage", themeKey, next);
   });
-})();
+});
+window.addEventListener("storage", event => {
+  if (event.key === themeKey || event.key === null) applyTheme();
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted) applyTheme();
+});

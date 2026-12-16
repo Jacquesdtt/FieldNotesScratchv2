@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import or_, select
@@ -7,6 +7,8 @@ from .models import Entry, Investigation
 
 LONDON = ZoneInfo("Europe/London")
 STAGES = ("Understand", "Design", "Implement", "Verify", "Review", "Deliver", "Reflect")
+PROJECT_STATUSES = ("Active", "Paused", "Completed", "Archived")
+INVESTIGATION_STATUSES = ("Open", "Paused", "Closed")
 MODES = ("Guided", "Structured", "Independent")
 KINDS = (
     "Observation",
@@ -50,6 +52,7 @@ REFLECTION = {
     "unresolved": "What remains unresolved?",
     "change": "What could I approach differently?",
 }
+WEEK_SECTIONS = {"intentions": INTENTIONS, "reflection": REFLECTION}
 PROJECT_FIELDS = {
     "purpose": "Learning goal or project purpose",
     "constraints": "Assumptions and constraints",
@@ -167,6 +170,19 @@ QUESTIONS = {
 
 def today() -> date:
     return datetime.now(LONDON).date()
+
+
+def london_date(timestamp: str) -> date:
+    return datetime.fromisoformat(timestamp).astimezone(LONDON).date()
+
+
+def london_midnight(day: date) -> datetime:
+    return datetime.combine(day, time.min, tzinfo=LONDON)
+
+
+def utc_boundary(day: date) -> str:
+    # Match the fixed-width UTC timestamps stored by utc_now().
+    return london_midnight(day).astimezone(UTC).isoformat(timespec="microseconds")
 
 
 def monday(day: date) -> date:

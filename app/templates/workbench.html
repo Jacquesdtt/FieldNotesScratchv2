@@ -9,7 +9,7 @@
   <div class="desk-grid">
     <section class="panel card-pad">
       <div class="section-head"><h2>Investigations</h2></div>
-      {% for label in ('Open', 'Paused', 'Closed') %}
+      {% for label in investigation_statuses %}
         {% set records = investigations|selectattr('status', 'equalto', label)|list %}
         {% if records %}<h3 class="eyebrow group-title">{{ label }}</h3>
           {% for item in records %}

@@ -1,61 +1,64 @@
 from datetime import date, timedelta
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import select
-from sqlalchemy.orm import Session
-from starlette.datastructures import FormData
 from starlette.responses import RedirectResponse
 
 from . import forms
-from .db import serialize_writes, upsert
+from .db import save_section, serialize_writes
 from .domain import (
     INTENTIONS,
+    INVESTIGATION_STATUSES,
+    MODES,
     PRACTICE_STEPS,
     QUESTIONS,
-    REFLECTION,
+    WEEK_SECTIONS,
     entries_query,
+    london_date,
     monday,
     row_data,
     today,
+    utc_boundary,
 )
 from .example import get_or_create_example
-from .models import Day, Entry, EntryRevision, Investigation, Project, Review, Week, utc_now
-from .web import bounded_day, database, edit, get, investigation_list, page, project_list, saved
+from .models import Day, Entry, EntryRevision, Investigation, Project, Review, Week
+from .web import (
+    DB,
+    Form,
+    bounded_day,
+    edit,
+    get,
+    investigation_list,
+    investigations_query,
+    page,
+    project_list,
+    projects_query,
+    saved,
+)
 
 router = APIRouter()
-DB = Annotated[Session, Depends(database)]
-Form = Annotated[FormData, Depends(forms.read_form)]
 
 
 @router.get("/")
 def home(request: Request, db: DB):
     day = today()
-    week = db.get(Week, monday(day))
     return page(
         request,
         "today.html",
         active="today",
         daily=db.get(Day, day),
-        week=week,
+        week=db.get(Week, monday(day)),
         intention_labels=INTENTIONS,
-        investigations=[item for item in investigation_list(db) if item.status == "Open"][:6],
+        investigations=db.scalars(
+            investigations_query.where(Investigation.status == "Open").limit(6)
+        ).all(),
         entries=list(db.scalars(entries_query(start=day, end=day).limit(12))),
     )
 
 
 @router.post("/day")
 def save_day(db: DB, form: Form):
-    day = today()
-    intentions = forms.value(form, "intentions")
-    db.execute(
-        upsert(db, Day)
-        .values(date=day, intentions=intentions)
-        .on_conflict_do_update(
-            index_elements=[Day.date], set_={"intentions": intentions, "updated_at": utc_now()}
-        )
-    )
-    db.commit()
+    save_section(db, Day.date, today(), intentions=forms.value(form, "intentions"))
     return saved("/")
 
 
@@ -70,40 +73,33 @@ def week_view(request: Request, db: DB, day: date | None = None):
         start=start,
         end=end,
         record=db.get(Week, start),
-        intentions=INTENTIONS,
-        reflection=REFLECTION,
+        sections=WEEK_SECTIONS,
         previous=start - timedelta(days=7),
         following=start + timedelta(days=7),
         entries=list(db.scalars(entries_query(start=start, end=end))),
-        projects=[project for project in project_list(db) if project.status == "Active"],
-        investigations=[
-            item
-            for item in investigation_list(db)
-            if start <= request.app.state.to_london_date(item.updated_at) <= end
-        ],
+        projects=project_list(db, Project.status == "Active"),
+        investigations=investigation_list(
+            db,
+            Investigation.updated_at >= utc_boundary(start),
+            Investigation.updated_at < utc_boundary(start + timedelta(days=7)),
+        ),
     )
 
 
 @router.post("/week/{start}/{section}")
 def save_week(start: date, section: str, db: DB, form: Form):
-    if monday(bounded_day(start)) != start or section not in ("intentions", "reflection"):
+    if monday(bounded_day(start)) != start or section not in WEEK_SECTIONS:
         raise HTTPException(404, "That section could not be found.")
-    labels = INTENTIONS if section == "intentions" else REFLECTION
-    content = {key: forms.value(form, key) for key in labels}
-    db.execute(
-        upsert(db, Week)
-        .values(start=start, **{section: content})
-        .on_conflict_do_update(
-            index_elements=[Week.start], set_={section: content, "updated_at": utc_now()}
-        )
-    )
-    db.commit()
+    content = {key: forms.value(form, key) for key in WEEK_SECTIONS[section]}
+    save_section(db, Week.start, start, **{section: content})
     return RedirectResponse(f"/week?day={start}&notice=saved#{section}", status_code=303)
 
 
 @router.get("/projects")
 def projects(request: Request, db: DB):
-    return page(request, "projects.html", active="projects", projects=project_list(db))
+    return page(
+        request, "projects.html", active="projects", projects=db.scalars(projects_query).all()
+    )
 
 
 @router.get("/projects/new")
@@ -122,13 +118,15 @@ def project_create(db: DB, form: Form):
 @router.get("/projects/{identifier}")
 def project_detail(request: Request, db: DB, identifier: int):
     row = get(db, Project, identifier)
-    project_investigations = investigation_list(db, identifier)
+    project_investigations = db.scalars(
+        investigations_query.where(Investigation.project_id == identifier)
+    ).all()
     history = [
         (entry.activity_date, entry.created_at, "entry", entry)
         for entry in db.scalars(entries_query(project=identifier))
     ]
     history.extend(
-        (request.app.state.to_london_date(item.created_at), item.created_at, "investigation", item)
+        (london_date(item.created_at), item.created_at, "investigation", item)
         for item in project_investigations
     )
     history.sort(key=lambda item: (item[0], item[1]), reverse=True)
@@ -167,7 +165,10 @@ def project_update(db: DB, identifier: int, form: Form):
 @router.get("/workbench")
 def workbench(request: Request, db: DB):
     return page(
-        request, "workbench.html", active="workbench", investigations=investigation_list(db)
+        request,
+        "workbench.html",
+        active="workbench",
+        investigations=db.scalars(investigations_query).all(),
     )
 
 
@@ -277,10 +278,8 @@ def investigation_update(db: DB, identifier: int, form: Form):
 @router.post("/workbench/{identifier}/settings")
 def investigation_settings(db: DB, identifier: int, form: Form):
     row = get(db, Investigation, identifier)
-    row.guidance = forms.choice(
-        form, "guidance", ("Guided", "Structured", "Independent"), row.guidance
-    )
-    row.status = forms.choice(form, "status", ("Open", "Paused", "Closed"), row.status)
+    row.guidance = forms.choice(form, "guidance", MODES, row.guidance)
+    row.status = forms.choice(form, "status", INVESTIGATION_STATUSES, row.status)
     question = forms.choice(form, "question", QUESTIONS, "understand")
     db.commit()
     return saved(f"/workbench/{row.id}?question={question}")
@@ -327,10 +326,7 @@ def entry_new(
             previous.project_id,
             previous.question,
         )
-    if event:
-        forms.value({"title": title}, "title", 240, required=True)
-        if len(event) != 64 or any(char not in "0123456789abcdef" for char in event):
-            raise HTTPException(422, "The calendar event reference is invalid.")
+    event, title = forms.calendar_link(event, title)
     if investigation:
         get(db, Investigation, investigation)
     if project:
@@ -374,11 +370,8 @@ def entry_new(
 @router.post("/entries/new")
 def entry_create(db: DB, form: Form):
     fields = forms.entry_fields(db, form)
-    event = forms.value(form, "event_key", 64)
-    if event and (len(event) != 64 or any(char not in "0123456789abcdef" for char in event)):
-        raise HTTPException(422, "The calendar event reference is invalid.")
-    event_title = forms.value(form, "event_title", 240, required=bool(event)) if event else ""
-    row = Entry(**fields, event_key=event or None, event_title=event_title)
+    event, title = forms.calendar_link(form.get("event_key"), form.get("event_title", ""))
+    row = Entry(**fields, event_key=event, event_title=title)
     db.add(row)
     db.commit()
     origin = form.get("origin")

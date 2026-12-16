@@ -7,7 +7,7 @@
     {{ ui.csrf_token(csrf) }}
     {{ ui.input('name', 'Project name', project.name if project else '', required=true) }}
     <div class="field-grid">
-      {{ ui.options('status', 'Status', ('Active', 'Paused', 'Completed', 'Archived'), project.status if project else 'Active') }}
+      {{ ui.options('status', 'Status', project_statuses, project.status if project else project_statuses[0]) }}
       {{ ui.input('notebook', 'Paper notebook and page', project.notebook if project else '', max=250) }}
       {{ ui.input('start_date', 'Start date', project.start_date if project else '', 'date') }}
       {{ ui.input('end_date', 'End date', project.end_date if project else '', 'date') }}

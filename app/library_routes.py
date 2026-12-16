@@ -4,16 +4,15 @@ from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import delete, select
 from starlette.responses import JSONResponse, Response
 
-from . import forms
-from .domain import LEARNING_PROGRESS, RETROSPECTIVE, REVIEW_FIELDS, REVIEW_KINDS, entries_query
+from . import domain, forms
 from .exports import export_data, export_markdown
 from .models import Entry, Investigation, Project, Review, ReviewEvidence, utc_now
 from .retrieval import search
-from .routes import DB, Form
 from .toolkit import OPPORTUNITY_TOOLS
-from .web import edit, get, investigation_list, page, project_list, saved
+from .web import DB, Form, edit, get, investigation_list, page, project_list, saved
 
 router = APIRouter()
+PAGE_SIZE = 30
 GROUPS = ("Entries", "Investigations", "Projects", "Reviews", "Toolkit")
 
 
@@ -22,28 +21,29 @@ def search_view(request: Request, db: DB):
     filters = request.query_params
     query = forms.value(filters, "q", 200)
     group = forms.choice(filters, "group", GROUPS)
-    kind = forms.choice(filters, "kind", forms.KINDS)
+    kind = forms.choice(filters, "kind", domain.KINDS)
     start, end = forms.date_range(filters).values()
     project = forms.association(db, Project, filters, "project_id")
     investigation = forms.association(db, Investigation, filters, "investigation_id")
-    results = (
-        search(
+    number = forms.record_id(filters, "page") or 1
+    offset = (number - 1) * PAGE_SIZE
+    results = []
+    total = 0
+    if any((query, group, kind, start, end, project, investigation)):
+        matches = search(
             db,
             request.app.state.techniques,
-            request.app.state.to_london_date,
-            query,
-            group,
-            start,
-            end,
-            project.id if project else None,
-            investigation.id if investigation else None,
-            kind,
+            query=query,
+            group=group,
+            start=start,
+            end=end,
+            project=project.id if project else None,
+            investigation=investigation.id if investigation else None,
+            kind=kind,
         )
-        if any((query, group, kind, start, end, project, investigation))
-        else []
-    )
-    number = forms.record_id(filters, "page") or 1
-    offset = (number - 1) * 30
+        for total, result in enumerate(matches, 1):
+            if offset < total <= offset + PAGE_SIZE:
+                results.append(result)
     pagination = {key: item for key, item in filters.items() if key != "page" and item}
     return page(
         request,
@@ -51,21 +51,21 @@ def search_view(request: Request, db: DB):
         query=query,
         groups=GROUPS,
         filters=filters,
-        total=len(results),
-        results=results[offset : offset + 30],
+        total=total,
+        results=results,
         projects=project_list(db),
         investigations=investigation_list(db),
         searched=bool(pagination),
         previous="/search?" + urlencode({**pagination, "page": number - 1}) if number > 1 else "",
         following="/search?" + urlencode({**pagination, "page": number + 1})
-        if offset + 30 < len(results)
+        if offset + PAGE_SIZE < total
         else "",
     )
 
 
 @router.get("/toolkit")
 def toolkit(request: Request, question: str = ""):
-    options = [question[0] for question in forms.QUESTIONS.values()]
+    options = [item[0] for item in domain.QUESTIONS.values()]
     if question and question not in options:
         raise HTTPException(404, "That toolkit group could not be found.")
     return page(
@@ -99,7 +99,7 @@ def review_index(request: Request, db: DB):
     filters = request.query_params
     start, end = forms.date_range(filters).values()
     project = forms.association(db, Project, filters, "project_id")
-    kind = forms.choice(filters, "kind", forms.KINDS)
+    kind = forms.choice(filters, "kind", domain.KINDS)
     evidence = evidence_query(start, end, project.id if project else None, kind=kind)
     reviews = select(Review).order_by(Review.updated_at.desc())
     if project:
@@ -119,7 +119,7 @@ def review_index(request: Request, db: DB):
         start=start,
         end=end,
         project=project,
-        review_kinds=REVIEW_KINDS,
+        review_kinds=domain.REVIEW_KINDS,
     )
 
 
@@ -128,7 +128,7 @@ def evidence_query(start=None, end=None, project=None, kind=None):
     example_investigations = select(Investigation.id).where(
         Investigation.example.is_(True) | Investigation.project_id.in_(example_projects)
     )
-    return entries_query(start=start, end=end, project=project, kind=kind).where(
+    return domain.entries_query(start=start, end=end, project=project, kind=kind).where(
         Entry.example.is_(False),
         Entry.investigation_id.is_(None) | ~Entry.investigation_id.in_(example_investigations),
         Entry.project_id.is_(None) | ~Entry.project_id.in_(example_projects),
@@ -138,11 +138,11 @@ def evidence_query(start=None, end=None, project=None, kind=None):
 def review_editor(request, db, row=None):
     filters = request.query_params
     dates = forms.date_range(filters)
-    choice = forms.choice(filters, "kind", REVIEW_KINDS)
+    choice = forms.choice(filters, "kind", domain.REVIEW_KINDS)
     project = forms.association(db, Project, filters, "project_id")
     values = {
         "title": row.title if row else "",
-        "kind": row.kind if row else (choice or REVIEW_KINDS[0]),
+        "kind": row.kind if row else (choice or domain.REVIEW_KINDS[0]),
         "project_id": row.project_id if row else (project.id if project else None),
         "start_date": row.start_date if row else dates["start_date"],
         "end_date": row.end_date if row else dates["end_date"],
@@ -164,7 +164,7 @@ def review_editor(request, db, row=None):
     if lookup:
         query = query.where(Entry.content.icontains(lookup, autoescape=True))
     candidates = list(db.scalars(query.limit(80)))
-    chosen = list(db.scalars(entries_query().where(Entry.id.in_(included))))
+    chosen = list(db.scalars(domain.entries_query().where(Entry.id.in_(included))))
     evidence = list({item.id: item for item in [*chosen, *candidates]}.values())
     return page(
         request,
@@ -172,11 +172,11 @@ def review_editor(request, db, row=None):
         active="review",
         record=row,
         values=values,
-        review_kinds=REVIEW_KINDS,
+        review_kinds=domain.REVIEW_KINDS,
         projects=project_list(db),
         included=included,
         evidence=evidence,
-        review_fields=REVIEW_FIELDS,
+        review_fields=domain.REVIEW_FIELDS,
         content=row.content if row else {},
     )
 
@@ -187,18 +187,17 @@ def review_new(request: Request, db: DB):
 
 
 def write_review(db, form, row):
-    fields = forms.review_fields(db, form)
-    edit(row, fields)
-    keys = ("notes", *REVIEW_FIELDS.get(row.kind, {}))
+    edit(row, forms.review_fields(db, form))
+    keys = ("notes", *domain.REVIEW_FIELDS.get(row.kind, {}))
     # Keep earlier answers available if the review type is changed temporarily.
     row.content = {
         **(row.content or {}),
         **{key: forms.value(form, key) for key in keys if key in form},
     }
     row.updated_at = utc_now()
-    requested = set()
-    for item in form.getlist("evidence"):
-        requested.add(forms.record_id({"evidence": item}, "evidence"))
+    requested = {
+        forms.record_id({"evidence": item}, "evidence") for item in form.getlist("evidence")
+    }
     if requested:
         found = set(
             db.scalars(evidence_query().where(Entry.id.in_(requested)).with_only_columns(Entry.id))
@@ -222,7 +221,7 @@ def review_create(db: DB, form: Form):
 def review_detail(request: Request, db: DB, identifier: int):
     row = get(db, Review, identifier)
     linked = select(ReviewEvidence.entry_id).where(ReviewEvidence.review_id == identifier)
-    evidence = list(db.scalars(entries_query().where(Entry.id.in_(linked))))
+    evidence = list(db.scalars(domain.entries_query().where(Entry.id.in_(linked))))
     investigation_ids = {
         key for item in evidence if (key := item.investigation_id or item.started_investigation_id)
     }
@@ -232,7 +231,7 @@ def review_detail(request: Request, db: DB, identifier: int):
         active="review",
         review=row,
         project=db.get(Project, row.project_id) if row.project_id else None,
-        fields={"notes": "Review notes", **RETROSPECTIVE, **LEARNING_PROGRESS},
+        fields={"notes": "Review notes", **domain.RETROSPECTIVE, **domain.LEARNING_PROGRESS},
         evidence=evidence,
         practice_investigation=(
             next(iter(investigation_ids))

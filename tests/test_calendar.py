@@ -133,3 +133,26 @@ def test_callback_requires_matching_browser_state(monkeypatch, tmp_path):
         )
         assert "attempt expired" in response.text
         assert not app.state.calendar.connected
+
+
+def test_hosted_workspace_only_exposes_calendar_help(tmp_path, monkeypatch):
+    from app import main
+    from app.db import open_database
+
+    def hosted_database(path, *, postgres_url):
+        assert postgres_url == "test-database"
+        return open_database(tmp_path / "hosted.sqlite3")
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setenv("VERCEL_URL", "preview.example.org")
+    monkeypatch.setenv("DATABASE_URL", "test-database")
+    monkeypatch.setattr(main, "open_database", hosted_database)
+    with TestClient(create_app(), base_url="https://preview.example.org") as client:
+        home = client.get("/")
+        assert "Hosted workspace" in home.text and "Calendar settings" not in home.text
+        assert "Secure" in home.headers["set-cookie"]
+        assert "available in the local workspace" in client.get("/calendar").text
+        assert client.get("/calendar/callback").status_code == 404
+        assert client.post("/calendar/connect").status_code == 404
+        assert client.get("/calendar/commitments").status_code == 404

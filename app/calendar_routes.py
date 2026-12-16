@@ -7,8 +7,7 @@ from starlette.responses import RedirectResponse
 from .calendar import CalendarError
 from .domain import entries_query
 from .models import Entry
-from .routes import DB, Form
-from .web import bounded_day, page
+from .web import DB, Form, bounded_day, page
 
 router = APIRouter()
 
@@ -16,6 +15,8 @@ router = APIRouter()
 @router.get("/calendar")
 async def calendar_settings(request: Request, message: str = ""):
     provider = request.app.state.calendar
+    if provider is None:
+        return page(request, "calendar.html")
     calendars, error = [], ""
     if provider.connected:
         try:

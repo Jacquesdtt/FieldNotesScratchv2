@@ -36,7 +36,6 @@
     --green: #8ab5ff;
     --green-dark: #8ab5ff;
     --green-soft: #202b3b;
-    --sepia: #a5badd;
     --line: #393b40;
     --line-dark: #676b74;
     --focus: #8ab5ff;
@@ -54,26 +53,26 @@
     & .theme-icon::before { content: "\2600\FE0E"; }
 
     & .sidebar { border-inline-end: 1px solid var(--sidebar-line); }
-    & .seal, & .brand-mark { border-color: var(--line-dark); color: var(--focus); }
-    & .sidebar :focus-visible, & .workflow-index :focus-visible { outline-color: var(--focus); }
+    & .brand-mark { border-color: var(--line-dark); color: var(--focus); }
+    & .sidebar :focus-visible { outline-color: var(--focus); }
     & .sidebar :is(nav a, .export-links summary):hover { background: var(--sidebar-selected); color: var(--accent-hover); }
     & .nav-icon { color: currentColor; }
-    & .local-dot, & .local-status i { background: var(--success); }
+    & .local-status i { background: var(--success); }
     & .offline-dot { background: var(--muted); }
 
-    & .sidebar a[aria-current], & .tabs a[aria-current], & .week-strip > a[aria-current], & .primary {
+    & .sidebar a[aria-current], & .tabs a[aria-current], & .primary {
       background: var(--active);
       border-color: var(--active);
       color: var(--active-ink);
     }
-    & .sidebar a[aria-current]:hover, & .tabs a[aria-current]:hover, & .week-strip > a[aria-current]:hover, & .primary:hover {
+    & .sidebar a[aria-current]:hover, & .tabs a[aria-current]:hover, & .primary:hover {
       background: var(--accent-hover);
       border-color: var(--accent-hover);
       color: var(--active-ink);
     }
     & .sidebar a[aria-current]::before { background: var(--focus); }
     & .sidebar a[aria-current] .nav-icon { color: inherit; }
-    & .panel, & .button, & dialog { border-radius: 2px; }
+    & .panel, & .button { border-radius: 2px; }
     & .quiet { border-color: var(--line-dark); }
     & .secondary:hover, & .quiet:hover, & .tabs a:hover, & .workbench-card .secondary:hover {
       background: var(--green-soft);
@@ -81,11 +80,6 @@
     }
     & .tag { border-color: var(--line-dark); }
 
-    & .today-header {
-      --drawing-paper: var(--panel);
-      --drawing-grid: #2c3542;
-      --drawing-accent: var(--accent-hover);
-    }
     & .workbench-card, & .instrument-diagram { border-color: var(--line-dark); }
     & .workbench-card { background: var(--panel); color: var(--ink); }
     & .workbench-card p { color: var(--muted); }
@@ -96,14 +90,13 @@
     & .instrument-diagram span, & .instrument-diagram i { border-color: var(--line-dark); }
     & .instrument-diagram::before, & .instrument-diagram::after { background: var(--line-dark); }
     & .margin-panel { background: var(--panel); }
-    & .workflow-index { background-image: none; }
     & .page-ruler { background: var(--sidebar); }
     & .ruler-scale {
       background: linear-gradient(var(--line-dark) 1px, transparent 0) right top / 100% 10% repeat-y,
                   linear-gradient(var(--line) 1px, transparent 0) right top / 55% 1% repeat-y;
     }
 
-    & :is(.field input, .field textarea, .field select, .day-picker input) {
+    & :is(.field input, .field textarea, .field select) {
       background-color: var(--field-paper);
       color: var(--ink);
     }
@@ -114,11 +107,8 @@
     & .dotted {
       background: radial-gradient(circle, var(--line) .65px, transparent 1.15px) 0 0 / 15px 15px var(--field-paper);
     }
-    & dialog::backdrop { background: rgb(0 0 0 / .72); }
     & .notice { background: var(--success-soft); border-color: var(--success); color: var(--success); }
     & .notice.error { background: var(--error-soft); border-color: var(--error); color: var(--error); }
-    & .major-status[data-error="true"] { color: var(--error); }
-    & .drawing-board iframe { background: var(--field-paper); }
   }
 }
 
@@ -126,10 +116,4 @@
   .shell, .desk-grid { display: block; }
   .sidebar, .utility { display: none; }
   body, .panel { background: white; }
-  .workflow-index, .drawing-board, .drawing-board-bar {
-    background: white;
-    color: var(--ink);
-    border-color: var(--line);
-  }
-  :is(.workflow-index, .drawing-board) :is(a, strong, .workflow-step, p, span) { color: var(--ink); }
 }

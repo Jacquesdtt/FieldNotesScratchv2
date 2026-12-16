@@ -3,7 +3,7 @@ from typing import NamedTuple
 
 from sqlalchemy import select
 
-from .domain import entries_query
+from .domain import WEEK_SECTIONS, entries_query, london_date
 from .models import Investigation, Project, Review, Week
 from .toolkit import OPPORTUNITY_TOOLS
 
@@ -16,22 +16,28 @@ class Result(NamedTuple):
     date: calendar_date | None = None
 
 
-def matches(query, *fields):
-    haystack = " ".join(str(field or "") for field in fields).casefold()
-    return all(term in haystack for term in query.casefold().split())
+def search(db, techniques, *, query, group, start, end, project, investigation, kind):
+    """Stream matches in display order, preserving Unicode case folding on both databases."""
+    terms = query.casefold().split()
 
+    def matches(*fields):
+        if not terms:
+            return True
+        text = " ".join(fields).casefold()
+        return all(term in text for term in terms)
 
-def search(db, techniques, to_date, query, group, start, end, project, investigation, kind):
-    result = []
+    def in_range(stamp):
+        return (not start or stamp >= start) and (not end or stamp <= end)
+
+    def rows(statement):
+        return db.scalars(statement.execution_options(yield_per=100))
+
     if group in ("", "Entries"):
-        rows = db.scalars(
-            entries_query(
-                start=start, end=end, project=project, investigation=investigation, kind=kind
-            )
+        entries = entries_query(
+            start=start, end=end, project=project, investigation=investigation, kind=kind
         )
-        for row in rows:
+        for row in rows(entries):
             if matches(
-                query,
                 row.content,
                 row.kind,
                 row.question,
@@ -40,24 +46,27 @@ def search(db, techniques, to_date, query, group, start, end, project, investiga
                 row.notebook,
                 row.event_title,
             ):
-                result.append(
-                    Result(
-                        "Entries",
-                        row.kind or "Logbook entry",
-                        row.content,
-                        f"/entries/{row.id}",
-                        row.activity_date,
-                    )
+                yield Result(
+                    "Entries",
+                    row.kind or "Logbook entry",
+                    row.content,
+                    f"/entries/{row.id}",
+                    row.activity_date,
                 )
     if kind:
-        return result
+        return
+
     if group in ("", "Investigations"):
-        for row in db.scalars(select(Investigation).order_by(Investigation.updated_at.desc())):
-            stamp = to_date(row.updated_at)
-            if project and row.project_id != project or investigation and row.id != investigation:
-                continue
-            if in_range(stamp, start, end) and matches(
-                query,
+        statement = select(Investigation).order_by(
+            Investigation.updated_at.desc(), Investigation.id.desc()
+        )
+        if project:
+            statement = statement.where(Investigation.project_id == project)
+        if investigation:
+            statement = statement.where(Investigation.id == investigation)
+        for row in rows(statement):
+            stamp = london_date(row.updated_at)
+            if in_range(stamp) and matches(
                 row.title,
                 row.problem,
                 row.understanding,
@@ -66,70 +75,56 @@ def search(db, techniques, to_date, query, group, start, end, project, investiga
                 row.references,
                 row.notebook,
             ):
-                result.append(
-                    Result("Investigations", row.title, row.problem, f"/workbench/{row.id}", stamp)
+                yield Result(
+                    "Investigations", row.title, row.problem, f"/workbench/{row.id}", stamp
                 )
     if investigation:
-        return result
+        return
+
     if group in ("", "Projects"):
-        for row in db.scalars(select(Project).order_by(Project.updated_at.desc())):
-            stamp = row.start_date or to_date(row.created_at)
-            if (
-                (not project or row.id == project)
-                and in_range(stamp, start, end)
-                and matches(
-                    query,
-                    row.name,
-                    row.purpose,
-                    row.constraints,
-                    row.responsibilities,
-                    row.architecture,
-                    row.references,
-                    row.notebook,
-                )
+        statement = select(Project).order_by(Project.updated_at.desc(), Project.id.desc())
+        if project:
+            statement = statement.where(Project.id == project)
+        for row in rows(statement):
+            stamp = row.start_date or london_date(row.created_at)
+            if in_range(stamp) and matches(
+                row.name,
+                row.purpose,
+                row.constraints,
+                row.responsibilities,
+                row.architecture,
+                row.references,
+                row.notebook,
             ):
-                result.append(
-                    Result("Projects", row.name, row.purpose, f"/projects/{row.id}", stamp)
-                )
+                yield Result("Projects", row.name, row.purpose, f"/projects/{row.id}", stamp)
+
     if group in ("", "Reviews"):
-        for row in db.scalars(select(Review).order_by(Review.updated_at.desc())):
-            stamp = to_date(row.updated_at)
-            if (
-                (not project or row.project_id == project)
-                and in_range(stamp, start, end)
-                and matches(query, row.title, row.kind, *row.content.values())
-            ):
-                result.append(Result("Reviews", row.title, row.kind, f"/review/{row.id}", stamp))
-        if not project:
-            for week in db.scalars(select(Week).order_by(Week.start.desc())):
-                if not in_range(week.start, start, end):
-                    continue
-                for section, label in (
-                    ("intentions", "Weekly intentions"),
-                    ("reflection", "Weekly reflection"),
-                ):
-                    content = " ".join(filter(None, getattr(week, section).values()))
-                    if content and matches(query, label, content):
-                        result.append(
-                            Result(
-                                "Reviews",
-                                label,
-                                content,
-                                f"/week?day={week.start}#{section}",
-                                week.start,
-                            )
-                        )
+        statement = select(Review).order_by(Review.updated_at.desc(), Review.id.desc())
+        if project:
+            statement = statement.where(Review.project_id == project)
+        for row in rows(statement):
+            stamp = london_date(row.updated_at)
+            if in_range(stamp) and matches(row.title, row.kind, *row.content.values()):
+                yield Result("Reviews", row.title, row.kind, f"/review/{row.id}", stamp)
+        if project:
+            return
+        for week in rows(select(Week).order_by(Week.start.desc())):
+            if not in_range(week.start):
+                continue
+            for section in WEEK_SECTIONS:
+                label = f"Weekly {section}"
+                content = " ".join(filter(None, getattr(week, section).values()))
+                if content and matches(label, content):
+                    yield Result(
+                        "Reviews", label, content, f"/week?day={week.start}#{section}", week.start
+                    )
+
     if group in ("", "Toolkit") and not any((start, end, project)):
         for key, tool in OPPORTUNITY_TOOLS.items():
-            if matches(query, tool.title, tool.summary):
-                result.append(
-                    Result("Toolkit", tool.title, tool.summary, f"/toolkit/opportunities/{key}")
-                )
+            if matches(
+                tool.title, tool.summary, *(text for pair in tool.examples for text in pair)
+            ):
+                yield Result("Toolkit", tool.title, tool.summary, f"/toolkit/opportunities/{key}")
         for item in techniques.values():
-            if matches(query, item.title, item.question, item.source):
-                result.append(Result("Toolkit", item.title, item.summary, f"/toolkit/{item.slug}"))
-    return result
-
-
-def in_range(stamp, start, end):
-    return (not start or stamp >= start) and (not end or stamp <= end)
+            if matches(item.title, item.question, item.source):
+                yield Result("Toolkit", item.title, item.summary, f"/toolkit/{item.slug}")
