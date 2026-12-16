@@ -10,6 +10,7 @@ from .exports import export_data, export_markdown
 from .models import Entry, Investigation, Project, Review, ReviewEvidence, utc_now
 from .retrieval import search
 from .routes import DB, Form
+from .toolkit import OPPORTUNITY_TOOLS
 from .web import edit, get, investigation_list, page, project_list, saved
 
 router = APIRouter()
@@ -75,6 +76,13 @@ def toolkit(request: Request, question: str = ""):
         groups=options,
         techniques=request.app.state.techniques.values(),
     )
+
+
+@router.get("/toolkit/opportunities/{tool}")
+def opportunity_tool(request: Request, tool: str):
+    if tool not in OPPORTUNITY_TOOLS:
+        raise HTTPException(404, "That opportunity tool could not be found.")
+    return page(request, "opportunities.html", active="toolkit", tools=OPPORTUNITY_TOOLS, tool=tool)
 
 
 @router.get("/toolkit/{slug}")

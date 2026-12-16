@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from .domain import entries_query
 from .models import Investigation, Project, Review, Week
+from .toolkit import OPPORTUNITY_TOOLS
 
 
 class Result(NamedTuple):
@@ -119,6 +120,11 @@ def search(db, techniques, to_date, query, group, start, end, project, investiga
                             )
                         )
     if group in ("", "Toolkit") and not any((start, end, project)):
+        for key, tool in OPPORTUNITY_TOOLS.items():
+            if matches(query, tool.title, tool.summary):
+                result.append(
+                    Result("Toolkit", tool.title, tool.summary, f"/toolkit/opportunities/{key}")
+                )
         for item in techniques.values():
             if matches(query, item.title, item.question, item.source):
                 result.append(Result("Toolkit", item.title, item.summary, f"/toolkit/{item.slug}"))

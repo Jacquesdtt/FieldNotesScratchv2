@@ -5,6 +5,37 @@ from markdown_it import MarkdownIt
 
 
 @dataclass(frozen=True)
+class OpportunityTool:
+    label: str
+    title: str
+    summary: str
+
+
+OPPORTUNITY_TOOLS = {
+    "assessment": OpportunityTool(
+        "Assessment",
+        "Engineering opportunity assessment",
+        "Define the problem, weigh alternatives and decide how to verify the outcome.",
+    ),
+    "decision": OpportunityTool(
+        "Decision framework",
+        "Automation decision framework",
+        "Check whether the task can be removed or simplified before investing in automation.",
+    ),
+    "matrix": OpportunityTool(
+        "Value–effort matrix",
+        "Value–effort matrix",
+        "Compare opportunities by business value and implementation effort.",
+    ),
+    "roi": OpportunityTool(
+        "ROI calculator",
+        "Automation ROI calculator",
+        "Estimate time saved, first-year net value and payback in months.",
+    ),
+}
+
+
+@dataclass(frozen=True)
 class Technique:
     slug: str
     reference: str

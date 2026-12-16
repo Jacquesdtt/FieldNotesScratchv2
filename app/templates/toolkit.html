@@ -2,7 +2,9 @@
 {% import "_ui.html" as ui %}
 {% block title %}Toolkit · Fieldnotes{% endblock %}
 {% block body %}
-  {{ ui.heading('Instrument handbook') }}
+  {% call ui.heading('Instrument handbook') %}
+    <a class="button primary" href="/toolkit/opportunities/assessment">Assess an opportunity</a>
+  {% endcall %}
   <nav class="tabs toolkit-tabs" aria-label="Toolkit questions">
     <a href="/toolkit"{% if not selected %} aria-current="page"{% endif %}>All cards</a>
     {% for group in groups %}<a href="/toolkit?question={{ group }}"{% if selected == group %} aria-current="page"{% endif %}>{{ group }}</a>{% endfor %}
