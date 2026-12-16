@@ -12,8 +12,9 @@
   color: var(--ink);
 }
 .button.theme-toggle:hover { background: var(--green-soft); }
-.theme-icon { font: 1.08rem/1 "Segoe UI Symbol", system-ui, sans-serif; }
-.theme-icon::before { content: "\263E\FE0E"; }
+.theme-icon { flex: none; }
+.theme-icon .sun { color: #ffd166; }
+[data-theme="light"] .sun, [data-theme="dark"] .moon { display: none; }
 
 @media (max-width: 640px) {
   .button.theme-toggle { min-width: 40px; }
@@ -50,7 +51,6 @@
     & h1, & h2, & h3 { font-family: var(--sans); font-weight: 650; }
     & a:hover, & summary:hover { color: var(--accent-hover); }
     & ::selection { background: var(--focus); color: var(--paper); }
-    & .theme-icon::before { content: "\2600\FE0E"; }
 
     & .sidebar { border-inline-end: 1px solid var(--sidebar-line); }
     & .brand-mark { border-color: var(--line-dark); color: var(--focus); }

@@ -39,18 +39,20 @@
             ] %}
               {{ ui.area('answer' ~ loop.index, loop.index ~ '. ' ~ prompt, rows=2, placeholder='Your assessment…') }}
               {% if loop.index == 3 %}
-                <details class="value-guide">
-                  <summary>Explore eight sources of value</summary>
-                  <p>Focusing only on direct revenue can hide other benefits. Which of these apply, and how would you measure the change?</p>
-                  <table>
-                    <thead><tr><th scope="col">Source of value</th><th scope="col">Example</th></tr></thead>
-                    <tbody>
-                      {% for source, example in tools[tool].examples %}
-                        <tr><th scope="row">{{ source }}</th><td>{{ example }}</td></tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
-                </details>
+                {% for guide in tools[tool].guides %}
+                  <details class="value-guide">
+                    <summary>{{ guide.title }}</summary>
+                    <p>{{ guide.introduction }}</p>
+                    <table aria-label="{{ guide.title }}">
+                      <thead><tr>{% for heading in guide.headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+                      <tbody>
+                        {% for label, text in guide.rows %}
+                          <tr><th scope="row">{{ label }}</th><td>{{ text }}</td></tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </details>
+                {% endfor %}
               {% endif %}
             {% endfor %}
           {% else %}
