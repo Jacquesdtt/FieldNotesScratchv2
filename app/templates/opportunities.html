@@ -28,31 +28,25 @@
           {% if tool == 'roi' %}
             {% include "_roi.html" %}
           {% elif tool == 'assessment' %}
-            {% for prompt in [
-              'What problem am I solving, and for whom?',
-              'What happens if I do nothing?',
-              'What measurable value would solving it create?',
-              'What is the simplest viable solution?',
-              'What will it cost to build and maintain?',
-              'Is this the best use of my time compared with alternatives?',
-              'How will I verify that the expected value was realised?'
-            ] %}
-              {{ ui.area('answer' ~ loop.index, loop.index ~ '. ' ~ prompt, rows=2, placeholder='Your assessment…') }}
-              {% for guide in tools[tool].guides | selectattr('after_question', 'equalto', loop.index) %}
-                <details class="value-guide">
-                  <summary>{{ guide.title }}</summary>
-                  <p>{{ guide.introduction }}</p>
-                  <table aria-label="{{ guide.title }}">
-                    <thead><tr>{% for heading in guide.headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
-                    <tbody>
-                      {% for label, text in guide.rows %}
-                        <tr><th scope="row">{{ label }}</th><td>{{ text }}</td></tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
-                </details>
+            <div class="field-grid assessment-fields">
+              {% for question in tools[tool].questions %}
+                {{ ui.area('answer' ~ question.number, question.number ~ '. ' ~ question.prompt, rows=2) }}
+                {% for guide in question.guides %}
+                  <details class="value-guide">
+                    <summary>{{ guide.title }}</summary>
+                    <p>{{ guide.introduction }}</p>
+                    <table aria-label="{{ guide.title }}">
+                      <thead><tr>{% for heading in guide.headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+                      <tbody>
+                        {% for label, text in guide.rows %}
+                          <tr><th scope="row">{{ label }}</th><td>{{ text }}</td></tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </details>
+                {% endfor %}
               {% endfor %}
-            {% endfor %}
+            </div>
           {% else %}
             <ol class="decision-path">
               {% for step, prompt in [

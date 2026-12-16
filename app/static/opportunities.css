@@ -6,6 +6,8 @@
 .opportunities .helper:empty { display: none; }
 #save-tool > .field { flex-basis: 100%; }
 #clear-tool { margin-left: auto; }
+.assessment-fields { align-items: end; }
+.assessment-fields > :first-child, .assessment-fields > details { grid-column: 1 / -1; }
 .value-guide {
   margin-top: -.5rem; padding: .55rem .8rem; background: var(--green-soft);
   font-size: .875rem; overflow-wrap: anywhere;
